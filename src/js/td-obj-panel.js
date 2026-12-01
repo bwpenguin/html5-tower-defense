@@ -4,13 +4,19 @@
  */
 
 _TD.a.push(function (TD) {
-	var buildOptions = [
+	var standardOptions = [
 		["LMG", "轻机枪", "远程 · 快速射击"],
 		["cannon", "炮台", "中程 · 均衡火力"],
 		["HMG", "重机枪", "近程 · 重型火力"],
 		["laser_gun", "激光塔", "远程 · 持续伤害"],
 		["wall", "路障", "封锁格子 · 引导敌军"]
 	];
+
+	function getBuildOptions() {
+		return standardOptions.concat(TD.elementalTypes.map(function (type) {
+			return [type, TD._t("building_name_" + type), TD._t("building_tag_" + type)];
+		}));
+	}
 
 	function write(element, value) {
 		value = String(value);
@@ -25,7 +31,11 @@ _TD.a.push(function (TD) {
 	}
 
 	function bindInterface() {
-		var list = document.getElementById("build-list");
+		var groups = document.querySelectorAll("[data-build-group]");
+		var lists = {
+			standard: document.getElementById("build-list"),
+			elemental: document.getElementById("element-list")
+		};
 		var ui = {
 			stats: document.querySelectorAll("[data-stat]"),
 			life: document.getElementById("life-fill"),
@@ -41,17 +51,21 @@ _TD.a.push(function (TD) {
 			pauseLabel: document.getElementById("pause-label"),
 			actions: {},
 			cards: {},
-			names: {}
+			names: {},
+			descriptions: {}
 		};
 
-		buildOptions.forEach(function (option) {
+		getBuildOptions().forEach(function (option) {
 			var type = option[0];
 			var button = document.createElement("button");
 			var icon = document.createElement("canvas");
 			var label = span("build-label", "");
-			var cost = TD.getDefaultBuildingAttributes(type).cost;
+			var attributes = TD.getDefaultBuildingAttributes(type);
+			var cost = attributes.cost;
 			button.type = "button";
 			button.className = "build-card";
+			button.dataset.tower = type;
+			if (attributes.element) button.title = TD._t("building_intro_" + type, [cost]);
 			button.setAttribute("aria-pressed", "false");
 			icon.className = "build-art";
 			icon.width = icon.height = 84;
@@ -68,9 +82,24 @@ _TD.a.push(function (TD) {
 				panel.notice = null;
 				panel.shop[type].toggleSelected();
 			};
-			list.appendChild(button);
+			lists[attributes.element ? "elemental" : "standard"].appendChild(button);
 			ui.cards[type] = { button: button, cost: cost };
 			ui.names[type] = option[1];
+			if (attributes.element) ui.descriptions[type] = option[2];
+		});
+
+		Array.prototype.forEach.call(groups, function (button) {
+			button.onclick = function () {
+				var group = this.dataset.buildGroup;
+				if (!lists[group].hidden) return;
+				var panel = TD.stage.current_act.current_scene.panel;
+				if (TD.mode === "build") panel.act("cancel");
+				Array.prototype.forEach.call(groups, function (choice) {
+					var selected = choice.dataset.buildGroup === group;
+					choice.setAttribute("aria-pressed", selected);
+					lists[choice.dataset.buildGroup].hidden = !selected;
+				});
+			};
 		});
 
 		Array.prototype.forEach.call(document.querySelectorAll("[data-action]"), function (button) {
@@ -101,14 +130,21 @@ _TD.a.push(function (TD) {
 		panel.scene = cfg.scene;
 		panel.map = cfg.main_map;
 		panel.shop = {};
-		panel.routePreset = "switchback";
+		panel.routePreset = TD.defaultBarricadePreset;
 		panel.routeView = null;
-		var panelMap = new TD.Map("panel-map", TD.lang.mix({
+		var options = getBuildOptions();
+		var columns = 4;
+		var panelMap = new TD.Map("panel-map", {
 			x: panel.scene.stage.width,
 			scene: panel.scene,
 			step_level: 1,
-			render_level: 7
-		}, cfg.map, false));
+			render_level: 7,
+			grid_x: columns,
+			grid_y: Math.ceil(options.length / columns),
+			grids_cfg: options.map(function (option, index) {
+				return { pos: [index % columns, Math.floor(index / columns)], building: option[0] };
+			})
+		});
 		panel.scene.panel_map = panelMap;
 		panelMap.eachBuilding(function (building) {
 			panel.shop[building.type] = building;
@@ -140,11 +176,11 @@ _TD.a.push(function (TD) {
 			var plan = this.getBarricadePlan();
 			var length = plan.path.length - 1;
 			this.routeView = "preview";
-			if (!plan.cells.length) {
+			if (!plan.cells.length && !plan.removals.length) {
 				this.report("该阵型的路障位置已全部布好。");
 			} else if (length < 0) {
 				this.report("这套阵型会堵住出入口，请调整已有工事或换一种阵型。");
-			} else if (length <= plan.currentLength) {
+			} else if (!plan.removals.length && length <= plan.currentLength) {
 				this.report("当前阵型已让敌军绕行，这次布阵不会延长路线。");
 			} else if (!this.map.monstersCanReachExit(plan.field)) {
 				this.report("敌军占着拟建的位置或会被围住，等敌军走开后再试。");
@@ -152,9 +188,11 @@ _TD.a.push(function (TD) {
 				this.report("资金不足，布设这套阵型需要 $" + plan.cost + "。");
 			} else {
 				if (TD.mode === "build") this.shop[this.map.pre_building.type].toggleSelected();
-				plan.cells.forEach(function (grid) { grid.addBuilding("wall"); });
+				this.map.applyBarricadePlan(plan);
 				this.routeView = "deployed";
-				this.report("已布设 " + plan.cells.length + " 个路障，最短路线 " + plan.currentLength + " → " + length + " 格。");
+				var changes = "已布设 " + plan.cells.length + " 个路障";
+				if (plan.removals.length) changes += "、撤下 " + plan.removals.length + " 个阵型路障";
+				this.report(changes + "，最短路线 " + plan.currentLength + " → " + length + " 格。");
 			}
 		};
 		panel.act = function (action) {
@@ -277,7 +315,8 @@ _TD.a.push(function (TD) {
 		} else if (panel.notice && panel.notice.until > Date.now()) {
 			message = panel.notice.text;
 		} else if (equipped) {
-			message = "已选" + ui.names[equipped.type] + "，点击空地部署。";
+			var description = ui.descriptions[equipped.type];
+			message = "已选" + ui.names[equipped.type] + (description ? "（" + description + "）" : "") + "，点击空地部署。";
 		} else if (selected) {
 			message = ui.names[selected.type] + " · " + selected.level + " 级" +
 				(selected.is_weapon ? " · 射程 " + selected.range + " 格 · 击破 " + selected.killed : "");
@@ -310,13 +349,13 @@ _TD.a.push(function (TD) {
 		} else {
 			map.routeOverlay = null;
 		}
-		var summary = "当前最短 " + plan.currentLength + " 格";
-		if (plan.cells.length) {
-			var price = TD.unlimitedFunds ? "免费" : "$" + plan.cost;
-			summary = plan.cells.length + " 个路障 · " + price + " · " +
+		var summary = "阵型已部署 · 当前最短 " + plan.currentLength + " 格";
+		if (plan.cells.length || plan.removals.length) {
+			var price = TD.unlimitedFunds || plan.cost === 0 ? "免费" : "$" + plan.cost;
+			var changes = "新增 " + plan.cells.length;
+			if (plan.removals.length) changes += " / 撤下 " + plan.removals.length;
+			summary = changes + " · " + price + " · " +
 				(length < 0 ? "路线会被堵住" : plan.currentLength + " → " + length + " 格");
-		} else if (view === "deployed") {
-			summary = "布阵完成 · " + summary;
 		}
 		write(ui.routeInfo, summary);
 	}

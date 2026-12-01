@@ -54,7 +54,11 @@ _TD.a.push(function (TD) {
 			this.grid = null; // 当前格子
 			this.map = null;
 			this.next_grid = null;
+			this.previous_grid = null;
 			this.way = [];
+			this.effects = {};
+			this.stunRecovery = 0;
+			this.pushRecovery = 0;
 			this.toward = 2; // 默认面朝下方
 			this._dx = 0;
 			this._dy = 0;
@@ -75,11 +79,9 @@ _TD.a.push(function (TD) {
 		 * @param building {Element} 对应的建筑（武器）
 		 * @param damage {Number} 本次攻击的原始伤害值
 		 */
-		beHit: function (building, damage) {
+		beHit: function (building, damage, ignoresShield) {
 			if (!this.is_valid) return;
-			var min_damage = Math.ceil(damage * 0.1);
-			damage -= this.shield;
-			if (damage <= min_damage) damage = min_damage;
+			if (!ignoresShield) damage = Math.max(damage - this.shield, Math.ceil(damage * 0.1));
 
 			this.life -= damage;
 			TD.score += Math.floor(Math.sqrt(damage));
@@ -116,7 +118,87 @@ _TD.a.push(function (TD) {
 				scene: this.grid.scene
 			});
 		},
+		applyMovementEffect: function (name, seconds, factor) {
+			if (!this.is_valid || (factor === 0 && this.stunRecovery)) return;
+			var ticks = Math.round(seconds * TD.exp_fps);
+			var current = this.effects[name];
+			this.effects[name] = { ticks: Math.max(ticks, current ? current.ticks : 0), factor: factor };
+			if (factor === 0) this.stunRecovery = ticks + Math.round(TD.exp_fps * 0.65);
+		},
+
+		applyDamageEffect: function (name, source, damage, seconds, ignoresShield) {
+			if (!this.is_valid) return;
+			var ticks = Math.round(seconds * TD.exp_fps);
+			var current = this.effects[name];
+			if (current) {
+				current.ticks = Math.max(ticks, current.ticks);
+				if (damage >= current.damage) {
+					current.damage = damage;
+					current.source = source;
+				}
+			} else {
+				this.effects[name] = {
+					ticks: ticks, untilHit: TD.exp_fps_half, source: source,
+					damage: damage, ignoresShield: ignoresShield
+				};
+			}
+		},
+
+		stepEffects: function () {
+			var factor = 1;
+			if (this.stunRecovery) this.stunRecovery--;
+			if (this.pushRecovery) this.pushRecovery--;
+			var names = Object.keys(this.effects);
+			for (var i = 0; i < names.length; i++) {
+				var name = names[i];
+				var effect = this.effects[name];
+				if (effect.source) {
+					if (--effect.untilHit === 0) {
+						this.beHit(effect.source, effect.damage, effect.ignoresShield);
+						effect.untilHit = TD.exp_fps_half;
+						if (!this.is_valid) return 0;
+					}
+				} else {
+					factor = Math.min(factor, effect.factor);
+				}
+				if (--effect.ticks === 0) delete this.effects[name];
+			}
+			return factor;
+		},
+
+		pushBack: function (cells) {
+			if (!this.is_valid || !this.grid || this.pushRecovery) return;
+
+			// Retreat along the current leg, then along the previous passable leg if needed.
+			var distance = cells * TD.grid_size;
+			var grid = this.grid;
+			var progress = Math.hypot(grid.cx - this.cx, grid.cy - this.cy);
+			if (progress > distance) {
+				this.cx += (grid.cx - this.cx) * distance / progress;
+				this.cy += (grid.cy - this.cy) * distance / progress;
+			} else {
+				this.cx = grid.cx;
+				this.cy = grid.cy;
+				var previous = this.previous_grid;
+				if (progress < distance && previous && this.map.checkPassable(previous.mx, previous.my)) {
+					var fraction = (distance - progress) / TD.grid_size;
+					this.cx += (previous.cx - grid.cx) * fraction;
+					this.cy += (previous.cy - grid.cy) * fraction;
+					this.grid = previous;
+					this.next_grid = grid;
+					this.previous_grid = null;
+					this.way = [];
+				} else if (progress === 0) {
+					return;
+				}
+			}
+			this._dx = this._dy = 0;
+			this.caculatePos();
+			this.pushRecovery = TD.exp_fps;
+		},
+
 		arrive: function () {
+			this.previous_grid = this.grid;
 			this.grid = this.next_grid;
 			this.next_grid = null;
 			this.checkFinish();
@@ -203,29 +285,6 @@ _TD.a.push(function (TD) {
 		},
 
 		/**
-		 * 检查假如在地图 (x, y) 的位置修建建筑，是否会阻塞当前怪物
-		 * @param mx {Number} 地图的 x 坐标
-		 * @param my {Number} 地图的 y 坐标
-		 * @return {Boolean}
-		 */
-		chkIfBlocked: function (mx, my) {
-
-			var _this = this,
-				fw = new TD.FindWay(
-					this.map.grid_x, this.map.grid_y,
-					this.grid.mx, this.grid.my,
-					this.map.exit.mx, this.map.exit.my,
-					function (x, y) {
-						return !(x == mx && y == my) &&
-							_this.map.checkPassable(x, y);
-					}
-				);
-
-			return fw.is_blocked;
-
-		},
-
-		/**
 		 * 怪物前进的道路被阻塞（被建筑包围了）
 		 */
 		beBlocked: function () {
@@ -237,6 +296,9 @@ _TD.a.push(function (TD) {
 
 		step: function () {
 			if (!this.is_valid || this.is_paused || !this.grid) return;
+
+			var speedFactor = this.stepEffects();
+			if (!this.is_valid || !speedFactor) return;
 
 			if (!this.next_grid) {
 				this.getNextGrid();
@@ -259,7 +321,7 @@ _TD.a.push(function (TD) {
 					dpy = this.next_grid.cy - this.cy,
 					sx = dpx < 0 ? -1 : 1,
 					sy = dpy < 0 ? -1 : 1,
-					speed = this.speed * TD.global_speed;
+					speed = this.speed * TD.global_speed * speedFactor;
 
 				if (Math.abs(dpx) < speed && Math.abs(dpy) < speed) {
 					this.cx = this.next_grid.cx;

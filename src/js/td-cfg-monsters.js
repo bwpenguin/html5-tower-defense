@@ -16,6 +16,11 @@ _TD.a.push(function (TD) {
 	 */
 	var coats = ["#ad8064", "#b5715a", "#bf8557", "#9c725b", "#a5a189", "#c28166", "#a18868", "#cb9e66", "#8a9b8c"];
 
+	var effectMarks = {
+		burn: "#ffb16b", poison: "#cae981", wet: "#77dced",
+		freeze: "#c6edff", chill: "#a3d7ff", stagger: "#ebc290"
+	};
+
 	function defaultMonsterRender() {
 		if (!this.is_valid || !this.grid) return;
 		var ctx = TD.ctx;
@@ -50,6 +55,16 @@ _TD.a.push(function (TD) {
 		ctx.fillStyle = "#eee0bb";
 		ctx.fillRect(-size * 0.45, -size * 0.52, size * 0.9, 1.5);
 		ctx.restore();
+
+		var marks = Object.keys(this.effects).filter(function (effect) { return effectMarks[effect]; });
+		for (var i = 0; i < marks.length; i++) {
+			var angle = Math.PI / 2 + (i - (marks.length - 1) / 2) * Math.PI / 3;
+			ctx.beginPath();
+			ctx.arc(0, 0, size + 2.5, angle - 0.38, angle + 0.38);
+			ctx.strokeStyle = effectMarks[marks[i]];
+			ctx.lineWidth = 1.7;
+			ctx.stroke();
+		}
 
 		if (TD.show_monster_life) {
 			var width = Math.max(12, size * 2);

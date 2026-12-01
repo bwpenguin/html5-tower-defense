@@ -32,7 +32,7 @@
 				</header>
 				<div class="map-frame">
 					<div id="td-board">
-						<canvas id="td-canvas" width="512" height="512" aria-label="战场，左上角为敌军入口，右下角为防守据点">战场需要支持 HTML5 Canvas 的浏览器。</canvas>
+						<canvas id="td-canvas" width="512" height="512" aria-label="战场，左上角的魔窟洞口为敌军起点，右下角的城堡为防守终点">战场需要支持 HTML5 Canvas 的浏览器。</canvas>
 						<div class="game-over" id="game-over" hidden>
 							<div class="game-over-card">
 								<h2>防线失守</h2>
@@ -43,26 +43,29 @@
 					</div>
 				</div>
 				<div class="map-legend" aria-label="地图图例">
-					<span><i class="legend-marker entrance-marker" aria-hidden="true"></i>敌军入口</span>
-					<span><i class="legend-marker exit-marker" aria-hidden="true"></i>防守据点</span>
-					<span><i class="legend-marker obstacle-marker" aria-hidden="true"></i>不可通行</span>
-					<span><i class="legend-marker reserved-marker" aria-hidden="true"></i>禁止建造</span>
+					<span><i class="legend-marker entrance-marker" aria-hidden="true"></i>魔窟洞口 · 起点</span>
+					<span><i class="legend-marker exit-marker" aria-hidden="true"></i>城堡 · 终点</span>
 				</div>
 			</section>
 
 			<aside class="command-panel" aria-labelledby="command-title">
 				<header class="section-heading command-heading">
 					<div><h2 id="command-title">建造工事</h2><p>选择工事，再点击战场格子</p></div>
-					<span class="panel-count"><span data-stat="buildings">2</span> 座工事</span>
+					<span class="panel-count"><span data-stat="buildings">52</span> 座工事</span>
 				</header>
+				<div class="build-groups" role="group" aria-label="工事类别">
+					<button type="button" data-build-group="standard" aria-controls="build-list" aria-pressed="true">常规工事</button>
+					<button type="button" data-build-group="elemental" aria-controls="element-list" aria-pressed="false">元素塔</button>
+				</div>
 				<div id="build-list" class="build-list"></div>
+				<div id="element-list" class="build-list elemental-list" hidden></div>
 
 				<section class="route-tools" aria-labelledby="route-title">
 					<h3 id="route-title">路障阵型</h3>
 					<div class="route-controls">
 						<select id="route-layout" aria-labelledby="route-title">
 							<option value="switchback">S 形折返</option>
-							<option value="loop">回形长廊</option>
+							<option value="loop">旋转回形</option>
 						</select>
 						<button type="button" data-action="preview-route" aria-pressed="false">预览</button>
 						<button type="button" data-action="deploy-route" class="primary-button">一键布阵</button>
@@ -108,6 +111,7 @@
 	<script src="js/td-cfg-buildings.js"></script>
 	<script src="js/td-cfg-monsters.js"></script>
 	<script src="js/td-render-buildings.js"></script>
+	<script src="js/td-elemental.js"></script>
 	<script src="js/td-msg-zh.js"></script>
 	<script src="js/td-walk.js"></script>
 	<script>

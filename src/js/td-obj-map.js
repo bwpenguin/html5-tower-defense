@@ -13,28 +13,36 @@ _TD.a.push(function (TD) {
 
 	var _default_wait_clearInvalidElements = 20;
 
-	// Barricade patterns for the 16 × 16 map, indexed from its northwest corner.
+	// Rotate the upper half around the board center to form the lower half.
+	function symmetricRows(top) {
+		var bottom = top.slice().reverse().map(function (row) {
+			return row.split("").reverse().join("");
+		});
+		return top.concat(bottom);
+	}
+
+	TD.defaultBarricadePreset = "switchback";
 	var barricadeRows = {
-		switchback: {
-			4: "##############..",
-			8: "..##############",
-			12: "##############.."
-		},
-		loop: {
-			1: ".########.#.....",
-			2: "#........#.#....",
-			3: "....####...#....",
-			4: "..#........#....",
-			5: "..#........#....",
-			6: "..#........#....",
-			7: "..#........#....",
-			8: "..#........#....",
-			9: "..#........#....",
-			10: "..#.#######.....",
-			11: "..#.............",
-			12: "...#............",
-			13: ".....###########"
-		}
+		switchback: symmetricRows([
+			"................",
+			"................",
+			"................",
+			"#############...",
+			"................",
+			"................",
+			"...#############",
+			"................"
+		]),
+		loop: symmetricRows([
+			".#..............",
+			".#..............",
+			".#..............",
+			".#.###########..",
+			".#.#..........#.",
+			".#.#..#######.#.",
+			".#.#..#.....#.#.",
+			".#.#..#..#..#.#."
+		])
 	};
 
 	// map 对象的属性、方法。注意属性中不要有数组、对象等
@@ -252,9 +260,10 @@ _TD.a.push(function (TD) {
 			return (grid != null && grid.passable_flag == 1 && grid.build_flag != 2);
 		},
 
-		getRouteField: function (newWalls) {
+		getRouteField: function (newWalls, removedWalls) {
 			var map = this;
 			var walls = new Set(newWalls);
+			var cleared = new Set(removedWalls);
 			var width = map.grid_x;
 			var height = map.grid_y;
 			var distances = new Int16Array(width * height);
@@ -283,7 +292,8 @@ _TD.a.push(function (TD) {
 			for (var i = 0; i < queue.length; i++) {
 				var current = queue[i];
 				neighbors(current).forEach(function (grid) {
-					if (distance(grid) < 0 && map.checkPassable(grid.mx, grid.my) && !walls.has(grid)) {
+					if (distance(grid) < 0 && !walls.has(grid) &&
+						(cleared.has(grid) || map.checkPassable(grid.mx, grid.my))) {
 						distances[index(grid)] = distance(current) + 1;
 						queue.push(grid);
 					}
@@ -318,21 +328,37 @@ _TD.a.push(function (TD) {
 
 		getBarricadePlan: function (preset) {
 			var rows = barricadeRows[preset];
-			var cells = this.grids.filter(function (grid) {
-				return rows[grid.my] && rows[grid.my][grid.mx] === "#" &&
-					grid.passable_flag && grid.build_flag === 1 &&
-					!grid.is_entrance && !grid.is_exit;
+			var cells = [];
+			var removals = [];
+			this.grids.forEach(function (grid) {
+				var inPreset = rows[grid.my] && rows[grid.my][grid.mx] === "#";
+				if (inPreset && grid.passable_flag && grid.build_flag === 1 && !grid.is_entrance && !grid.is_exit) {
+					cells.push(grid);
+				} else if (!inPreset && grid.building && grid.building.isFormationWall && grid.building.level === 0) {
+					removals.push(grid);
+				}
 			});
 			var current = this.getRouteField([]);
-			var field = cells.length ? this.getRouteField(cells) : current;
+			var field = cells.length || removals.length ? this.getRouteField(cells, removals) : current;
 			return {
 				cells: cells,
+				removals: removals,
 				cost: cells.length * TD.getDefaultBuildingAttributes("wall").cost,
 				currentLength: current.distance(this.entrance),
 				currentPath: current.path(this.entrance),
 				path: field.path(this.entrance),
 				field: field
 			};
+		},
+
+		applyBarricadePlan: function (plan) {
+			var selected = this.selected_building;
+			if (selected && plan.removals.indexOf(selected.grid) !== -1) selected.toggleSelected();
+			plan.removals.forEach(function (grid) { grid.removeBuilding(); });
+			plan.cells.forEach(function (grid) {
+				grid.addBuilding("wall");
+				grid.building.isFormationWall = true;
+			});
 		},
 
 		step: function () {

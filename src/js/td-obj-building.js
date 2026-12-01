@@ -165,7 +165,7 @@ _TD.a.push(function (TD) {
 			this.px = this.x + 0.5;
 			this.py = this.y + 0.5;
 
-			this._fire_wait = Math.floor(Math.max(2 / (this.speed * TD.global_speed), 1));
+			this._fire_wait = this.getFireDelay();
 			this._fire_wait2 = this._fire_wait;
 
 		},
@@ -199,7 +199,7 @@ _TD.a.push(function (TD) {
 			this.target = TD.lang.any(
 				TD.lang.rndSort(this.map.monsters), // 将怪物随机排序
 				function (obj) {
-					return Math.pow(obj.cx - cx, 2) + Math.pow(obj.cy - cy, 2) <= range2;
+					return obj.is_valid && Math.pow(obj.cx - cx, 2) + Math.pow(obj.cy - cy, 2) <= range2;
 				});
 		},
 
@@ -215,11 +215,21 @@ _TD.a.push(function (TD) {
 			return [this.target.cx, this.target.cy];
 		},
 
+		getFireDelay: function () {
+			if (this.element) return Math.round(this.element.interval * TD.exp_fps * 3 / this.speed);
+			return Math.floor(Math.max(2 / (this.speed * TD.global_speed), 1));
+		},
+
 		/**
 		 * 向自己的目标开火
 		 */
 		fire: function () {
 			if (!this.target || !this.target.is_valid) return;
+
+			if (this.element) {
+				TD.fireElementalTower(this);
+				return;
+			}
 
 			if (this.type == "laser_gun") {
 				// 如果是激光枪，目标立刻被击中
@@ -286,6 +296,10 @@ _TD.a.push(function (TD) {
 				this._upgrade2(attrs[i]);
 			this.level++;
 			this.range_px = this.range * TD.grid_size;
+			if (this.element) {
+				this._fire_wait2 = this.getFireDelay();
+				this._fire_wait = Math.min(this._fire_wait, this._fire_wait2);
+			}
 		},
 
 		tryToUpgrade: function () {

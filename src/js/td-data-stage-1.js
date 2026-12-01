@@ -32,14 +32,16 @@ _TD.a.push(function (TD) {
 			}, cfg.map));
 			map.addToScene(scene, 1, 2, map.grids);
 			scene.map = map;
+			var opening = map.getBarricadePlan(TD.defaultBarricadePreset);
+			if (opening.path.length) map.applyBarricadePlan(opening);
 
 			// make panel
-			scene.panel = new TD.Panel("panel", TD.lang.mix({
+			scene.panel = new TD.Panel("panel", {
 				scene: scene,
 				main_map: map,
 				step_level: 1,
 				render_level: 7
-			}, cfg.panel));
+			});
 
 			this.newWave = cfg.newWave;
 			this.map = map;
@@ -105,66 +107,7 @@ _TD.a.push(function (TD) {
 					x: 0,
 					y: 0,
 					entrance: [0, 0],
-					exit: [15, 15],
-					grids_cfg: [
-						{
-							pos: [3, 3],
-							//building: "cannon",
-							passable_flag: 0
-						},
-						{
-							pos: [7, 15],
-							build_flag: 0
-						},
-						{
-							pos: [4, 12],
-							building: "wall"
-						},
-						{
-							pos: [4, 13],
-							building: "wall"
-							//}, {
-							//pos: [11, 9],
-							//building: "cannon"
-							//}, {
-							//pos: [5, 2],
-							//building: "HMG"
-							//}, {
-							//pos: [14, 9],
-							//building: "LMG"
-							//}, {
-							//pos: [3, 14],
-							//building: "LMG"
-						}
-					]
-				},
-				panel: {
-					map: {
-						grid_x: 3,
-						grid_y: 3,
-						grids_cfg: [
-							{
-								pos: [0, 0],
-								building: "cannon"
-							},
-							{
-								pos: [1, 0],
-								building: "LMG"
-							},
-							{
-								pos: [2, 0],
-								building: "HMG"
-							},
-							{
-								pos: [0, 1],
-								building: "laser_gun"
-							},
-							{
-								pos: [2, 2],
-								building: "wall"
-							}
-						]
-					}
+					exit: [15, 15]
 				},
 				config: {
 					endless: true,

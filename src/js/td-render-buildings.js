@@ -52,20 +52,23 @@ _TD.a.push(function (TD) {
 		ctx.fillRect(6, 5, 4, 1);
 	}
 
-	function tower(ctx, style, angle, type) {
+	function foundation(ctx, stone) {
 		ellipse(ctx, 2, 6, 14, 9, "#11160eb8");
 
-		var foundation = [[-11,-7],[-6,-11],[7,-11],[12,-6],[12,6],[7,11],[-7,11],[-12,6]];
-		silhouette(ctx, foundation, "#3b4037", "#1e251c");
+		var basePoints = [[-11,-7],[-6,-11],[7,-11],[12,-6],[12,6],[7,11],[-7,11],[-12,6]];
+		silhouette(ctx, basePoints, "#3b4037", "#1e251c");
 		ctx.save();
 		ctx.translate(-1, -2);
-		silhouette(ctx, foundation, style.stone, "#33382d");
+		silhouette(ctx, basePoints, stone, "#33382d");
 		ellipse(ctx, 0, 0, 8, 8, "#3d4439");
 		[[0,-9], [10,0], [0,9], [-10,0]].forEach(function (bolt) {
 			ellipse(ctx, bolt[0], bolt[1], 1.3, 1.15, "#ccc4a1");
 		});
 		ctx.restore();
+	}
 
+	function tower(ctx, style, angle, type) {
+		foundation(ctx, style.stone);
 		ctx.rotate(angle);
 		if (type === "laser_gun") {
 			silhouette(ctx, [[-9,-7],[7,-6],[11,-4],[11,4],[7,6],[-9,7]], "#454c45", "#242b25");
@@ -93,6 +96,80 @@ _TD.a.push(function (TD) {
 		}
 	}
 
+	function elementalGlyph(ctx, type, color) {
+		ctx.strokeStyle = ctx.fillStyle = color;
+		ctx.lineWidth = 1.45;
+		ctx.lineCap = "round";
+
+		switch (type) {
+			case "thunder":
+				silhouette(ctx, [[1,-8],[-5,0],[-.5,0],[-2,7],[6,-2],[1,-2]], color);
+				break;
+			case "fire":
+				ctx.beginPath();
+				ctx.moveTo(0, -8);
+				ctx.quadraticCurveTo(1, -4, 4, -1);
+				ctx.bezierCurveTo(10, 9, -9, 9, -5, 0);
+				ctx.quadraticCurveTo(-4, 1, -2, -1);
+				ctx.quadraticCurveTo(0, -4, 0, -8);
+				ctx.fill();
+				ellipse(ctx, 0, 3.2, 1.4, 2.1, "#fff3bf");
+				break;
+			case "frost":
+				for (var i = 0; i < 3; i++) {
+					ctx.save();
+					ctx.rotate(i * Math.PI / 3);
+					ctx.beginPath();
+					ctx.moveTo(0, -7);
+					ctx.lineTo(0, 7);
+					ctx.moveTo(-2.5, -5.4);
+					ctx.lineTo(0, -3);
+					ctx.lineTo(2.5, -5.4);
+					ctx.stroke();
+					ctx.restore();
+				}
+				break;
+			case "poison":
+				ctx.beginPath();
+				ctx.moveTo(-3, -7);
+				ctx.lineTo(3, -7);
+				ctx.moveTo(-2, -7);
+				ctx.lineTo(-2, -3);
+				ctx.quadraticCurveTo(-9, 5, -4, 6);
+				ctx.lineTo(4, 6);
+				ctx.quadraticCurveTo(9, 5, 2, -3);
+				ctx.lineTo(2, -7);
+				ctx.stroke();
+				ellipse(ctx, 0, 3, 2.7, 1.65, color);
+				break;
+			case "wind":
+				ctx.beginPath();
+				ctx.moveTo(-7, -4);
+				ctx.lineTo(3, -4);
+				ctx.quadraticCurveTo(7, -4, 5.5, -7);
+				ctx.moveTo(-7, 0);
+				ctx.lineTo(6, 0);
+				ctx.moveTo(-5, 4);
+				ctx.lineTo(3, 4);
+				ctx.quadraticCurveTo(5, 4, 4.8, 6);
+				ctx.stroke();
+				break;
+			case "water":
+				ctx.beginPath();
+				ctx.moveTo(0, -8);
+				ctx.bezierCurveTo(2, -5, 7, -1, 6, 3);
+				ctx.bezierCurveTo(5, 8, -5, 8, -6, 3);
+				ctx.bezierCurveTo(-7, -1, -2, -5, 0, -8);
+				ctx.fill();
+				ellipse(ctx, -2.4, 1.7, 1.1, 2, "#def8ff");
+				break;
+			case "earth":
+				silhouette(ctx, [[-8,6],[-4,-1],[-1,1],[2,-7],[6,-3],[8,6]], color);
+				silhouette(ctx, [[2,-7],[6,-3],[8,6],[3,4]], "#a37050");
+				break;
+		}
+	}
+
 	TD.paintBuilding = function (ctx, type, x, y, scale, angle, alpha) {
 		ctx.save();
 		ctx.translate(x, y);
@@ -100,8 +177,19 @@ _TD.a.push(function (TD) {
 		ctx.lineWidth = 1;
 		ctx.lineJoin = "round";
 		if (alpha !== undefined) ctx.globalAlpha *= alpha;
-		if (type === "wall") wall(ctx);
-		else tower(ctx, towerStyles[type], angle, type);
+		var style = towerStyles[type];
+		if (type === "wall") {
+			wall(ctx);
+		} else if (style) {
+			tower(ctx, style, angle, type);
+		} else {
+			var element = TD.getDefaultBuildingAttributes(type).element;
+			foundation(ctx, "#806f59");
+			ellipse(ctx, 0, -1, 9.5, 8.5, "#29332b");
+			ellipse(ctx, 0, -1, 8.5, 7.5, "#394339");
+			ctx.translate(0, -1);
+			elementalGlyph(ctx, type, element.color);
+		}
 		ctx.restore();
 	};
 
@@ -114,8 +202,50 @@ _TD.a.push(function (TD) {
 			building.muzzle = building.type === "laser_gun" ? [building.cx, building.cy] :
 				[building.cx + Math.cos(angle) * reach, building.cy + Math.sin(angle) * reach];
 		}
-		TD.paintBuilding(TD.ctx, building.type, building.cx, building.cy, _TD.retina, angle, building.is_pre_building ? 0.66 : 1);
+		var overlay = building.map.routeOverlay;
+		var removing = overlay && overlay.removals && overlay.removals.indexOf(building.grid) !== -1;
+		var alpha = removing ? 0.24 : building.is_pre_building ? 0.66 : 1;
+		TD.paintBuilding(TD.ctx, building.type, building.cx, building.cy, _TD.retina, angle, alpha);
 	};
+
+	function paintCave(ctx) {
+		silhouette(ctx, [[-14,9],[-12,1],[-10,-6],[-5,-11],[1,-13],[7,-11],[11,-6],[13,1],[15,8],[11,12],[-9,12]], "#555b4e", "#242e25");
+		silhouette(ctx, [[-12,5],[-11,-2],[-8,-7],[-3,-11],[2,-11],[6,-8],[3,-5],[-4,-5],[-8,3]], "#9d9a80");
+		silhouette(ctx, [[2,-11],[8,-10],[12,-6],[13,2],[15,8],[9,9],[6,1],[4,-5]], "#717462");
+		silhouette(ctx, [[-14,9],[-10,3],[-7,5],[-8,10],[-10,12]], "#7c8764");
+		silhouette(ctx, [[7,7],[10,5],[14,7],[13,11],[9,12]], "#7c8764");
+
+		var shade = ctx.createLinearGradient(0, -8, 0, 11);
+		shade.addColorStop(0, "#111914");
+		shade.addColorStop(0.65, "#1d3228");
+		shade.addColorStop(1, "#315449");
+		silhouette(ctx, [[-9,10],[-8,3],[-5,-3],[-2,-7],[3,-7],[6,-4],[8,1],[10,10],[5,11],[-4,11]], shade, "#30382d");
+		ellipse(ctx, 0.5, 8.8, 5.8, 1.4, "#48725b");
+		ellipse(ctx, -2.3, 2.3, 0.95, 0.7, "#acdcb1");
+		ellipse(ctx, 2.6, 2.3, 0.95, 0.7, "#acdcb1");
+	}
+
+	function paintCastle(ctx) {
+		silhouette(ctx, [[-13,10],[-13,-3],[13,-3],[13,10],[10,12],[-10,12]], "#685a43", "#3f3528");
+		silhouette(ctx, [[-7,8],[-7,-9],[-4,-9],[-4,-6],[-2,-6],[-2,-9],[2,-9],[2,-6],[4,-6],[4,-9],[7,-9],[7,8]], "#c9b58a", "#5e513d");
+		silhouette(ctx, [[-13,10],[-13,-5],[-10,-5],[-10,-3],[-8,-3],[-8,-5],[-6,-5],[-6,10]], "#a48d65", "#5e513d");
+		silhouette(ctx, [[6,10],[6,-5],[8,-5],[8,-3],[10,-3],[10,-5],[13,-5],[13,10]], "#a48d65", "#5e513d");
+		ctx.fillStyle = "#e0cda3";
+		ctx.fillRect(-5, -5, 10, 1);
+		ctx.fillRect(-12, -2, 5, 1);
+		ctx.fillRect(7, -2, 5, 1);
+		ctx.fillStyle = "#64563f";
+		ctx.fillRect(-10, 0, 1.4, 3.6);
+		ctx.fillRect(9, 0, 1.4, 3.6);
+		ellipse(ctx, 0, 5, 3.8, 4.2, "#46382a");
+		ctx.fillStyle = "#46382a";
+		ctx.fillRect(-3.8, 5, 7.6, 5);
+		ctx.fillStyle = "#b99161";
+		ctx.fillRect(-4, 10, 8, 1.4);
+		ctx.fillRect(-1, 5, 1.4, 3.4);
+		ctx.fillRect(-0.6, -14.4, 1.1, 6.1);
+		silhouette(ctx, [[0,-14.5],[6,-13.7],[4,-12],[6,-10.8],[0,-11.3]], "#b36c50");
+	}
 
 	TD.paintLandmark = function (grid) {
 		var ctx = TD.ctx;
@@ -126,30 +256,9 @@ _TD.a.push(function (TD) {
 		ctx.lineWidth = 0.9;
 		ellipse(ctx, 1.5, 6, 14, 8, "#13170ebe");
 		if (grid.is_entrance) {
-			ellipse(ctx, 0, 0, 13.5, 12.5, "#252f28");
-			ellipse(ctx, 0, -1, 11, 10, "#60706a");
-			ellipse(ctx, 0, -1, 8, 7, "#23483f");
-			var portal = ctx.createRadialGradient(-2, -2, 1, 0, -1, 8);
-			portal.addColorStop(0, "#a0e9cc");
-			portal.addColorStop(1, "#306253");
-			ellipse(ctx, 0, -1, 7, 6, portal);
-			for (var i = 0; i < 8; i++) {
-				var angle = i * Math.PI / 4;
-				ellipse(ctx, Math.cos(angle) * 10.5, -1 + Math.sin(angle) * 9.7, 3, 2.2, i % 2 ? "#89958a" : "#a7aa91");
-			}
+			paintCave(ctx);
 		} else if (grid.is_exit) {
-			silhouette(ctx, [[-13,8],[-13,-8],[-9,-8],[-9,-11],[-5,-11],[-5,-8],[5,-8],[5,-11],[9,-11],[9,-8],[13,-8],[13,8]], "#a69269", "#433d2e");
-			ctx.fillStyle = "#61563f";
-			ctx.fillRect(-13, 5, 26, 5);
-			ctx.fillStyle = "#e2c79a";
-			ctx.fillRect(-11, -6, 22, 2);
-			ctx.fillRect(-9, -10, 4, 3);
-			ctx.fillRect(5, -10, 4, 3);
-			ellipse(ctx, 0, 2, 4.1, 4, "#624424");
-			ctx.fillStyle = "#67492c";
-			ctx.fillRect(-4, 3, 8, 7);
-			ctx.fillStyle = "#d39b55";
-			ctx.fillRect(-1, 2, 2, 6);
+			paintCastle(ctx);
 		} else if (!grid.passable_flag) {
 			silhouette(ctx, [[-14,5],[-9,-7],[-3,-11],[6,-10],[12,-3],[13,7],[7,11],[-7,10]], "#5b6050", "#363c30");
 			silhouette(ctx, [[-12,3],[-8,-6],[-2,-10],[6,-8],[9,-1],[2,4]], "#a39c83");

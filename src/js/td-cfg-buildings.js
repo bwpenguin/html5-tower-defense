@@ -10,6 +10,18 @@
 // _TD.a.push begin
 _TD.a.push(function (TD) {
 
+	// Elemental attack intervals are in seconds. Radii and push distances use cells.
+	var elementalTowers = {
+		thunder: { cost: 430, damage: 24, range: 4, interval: 1.55, radius: 2.2, color: "#decfff" },
+		fire: { cost: 300, damage: 17, range: 3.5, interval: 1.35, radius: 1.4, color: "#ffc077" },
+		frost: { cost: 220, damage: 9, range: 4.5, interval: 1.5, color: "#c6ecff" },
+		poison: { cost: 260, damage: 14, range: 5, interval: 1.25, color: "#c6e77a" },
+		wind: { cost: 270, damage: 11, range: 4.5, interval: 1.35, color: "#d9f1bb" },
+		water: { cost: 200, damage: 9, range: 3.5, interval: 1.25, radius: 1.6, color: "#75d9ed" },
+		earth: { cost: 460, damage: 32, range: 3, interval: 1.8, radius: 1.25, color: "#dfb68b" }
+	};
+	TD.elementalTypes = Object.keys(elementalTowers);
+
 	/**
 	 * 默认的升级规则
 	 * @param old_level {Number}
@@ -25,6 +37,20 @@ _TD.a.push(function (TD) {
 	 * @param building_type {String} 建筑类型
 	 */
 	TD.getDefaultBuildingAttributes = function (building_type) {
+		var element = elementalTowers[building_type];
+		if (element) {
+			return {
+				element: element,
+				damage: element.damage,
+				range: element.range,
+				max_range: Math.ceil(element.range + 3),
+				speed: 3,
+				max_speed: 7,
+				life: 100,
+				shield: 100,
+				cost: element.cost
+			};
+		}
 
 		var building_attributes = {
 			// 路障
