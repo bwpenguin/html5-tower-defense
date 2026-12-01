@@ -16,6 +16,7 @@ var _TD = {
 			version: "0.1.17", // 版本命名规范参考：http://semver.org/
 			is_debug: !!is_debug,
 			is_paused: true,
+			unlimitedFunds: false,
 			width: 16, // 横向多少个格子
 			height: 16, // 纵向多少个格子
 			show_monster_life: true, // 是否显示怪物的生命值
@@ -69,12 +70,13 @@ var _TD = {
 
 				this.canvas.setAttribute("width", this.stage.width);
 				this.canvas.setAttribute("height", this.stage.height);
-				this.canvas.style.width = (this.stage.width / _TD.retina) + "px";
-				this.canvas.style.height = (this.stage.height / _TD.retina) + "px";
 
 				this.canvas.onmousemove = function (e) {
 					var xy = _this.getEventXY.call(_this, e);
 					_this.hover(xy[0], xy[1]);
+				};
+				this.canvas.onmouseleave = function () {
+					_this.hover(-1, -1);
 				};
 				this.canvas.onclick = function (e) {
 					var xy = _this.getEventXY.call(_this, e);
@@ -86,6 +88,15 @@ var _TD = {
 				this.step();
 
 				return this;
+			},
+
+			canAfford: function (cost) {
+				return this.unlimitedFunds || this.money >= cost;
+			},
+			spend: function (cost) {
+				if (!this.canAfford(cost)) return false;
+				if (!this.unlimitedFunds) this.money -= cost;
+				return true;
 			},
 
 			/**
@@ -171,11 +182,11 @@ var _TD = {
 			 * @param e
 			 */
 			getEventXY: function (e) {
-				var wra = TD.lang.$e("wrapper"),
-					x = e.clientX - wra.offsetLeft - this.canvas.offsetLeft + Math.max(document.documentElement.scrollLeft, document.body.scrollLeft),
-					y = e.clientY - wra.offsetTop - this.canvas.offsetTop + Math.max(document.documentElement.scrollTop, document.body.scrollTop);
-
-				return [x * _TD.retina, y * _TD.retina];
+				var bounds = this.canvas.getBoundingClientRect();
+				return [
+					(e.clientX - bounds.left) * this.canvas.width / bounds.width,
+					(e.clientY - bounds.top) * this.canvas.height / bounds.height
+				];
 			},
 
 			/**

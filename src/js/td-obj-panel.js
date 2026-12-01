@@ -1,436 +1,365 @@
 /*
  * Copyright (c) 2011.
- *
  * Author: oldj <oldj.wu@gmail.com>
- * Blog: http://oldj.net/
- *
- * Last Update: 2011/1/10 5:22:52
  */
 
-
-// _TD.a.push begin
 _TD.a.push(function (TD) {
+	var buildOptions = [
+		["LMG", "轻机枪", "远程 · 快速射击"],
+		["cannon", "炮台", "中程 · 均衡火力"],
+		["HMG", "重机枪", "近程 · 重型火力"],
+		["laser_gun", "激光塔", "远程 · 持续伤害"],
+		["wall", "路障", "封锁格子 · 引导敌军"]
+	];
 
-	// panel 对象的属性、方法。注意属性中不要有数组、对象等
-	// 引用属性，否则多个实例的相关属性会发生冲突
-	var panel_obj = {
-		_init: function (cfg) {
-			cfg = cfg || {};
-			this.x = cfg.x;
-			this.y = cfg.y;
-			this.scene = cfg.scene;
-			this.map = cfg.main_map;
+	function write(element, value) {
+		value = String(value);
+		if (element.textContent !== value) element.textContent = value;
+	}
 
-			// make panel map
-			var panel_map = new TD.Map("panel-map", TD.lang.mix({
-					x: this.x + cfg.map.x,
-					y: this.y + cfg.map.y,
-					scene: this.scene,
-					step_level: this.step_level,
-					render_level: this.render_level
-				}, cfg.map, false));
+	function span(className, content) {
+		var element = document.createElement("span");
+		element.className = className;
+		element.textContent = content;
+		return element;
+	}
 
-			this.addToScene(this.scene, 1, 7);
-			panel_map.addToScene(this.scene, 1, 7, panel_map.grids);
-			this.scene.panel_map = panel_map;
-			this.gameover_obj = new TD.GameOver("panel-gameover", {
-				panel: this,
-				scene: this.scene,
-				step_level: this.step_level,
-				is_visiable: false,
-				x: 0,
-				y: 0,
-				width: this.scene.stage.width,
-				height: this.scene.stage.height,
-				render_level: 9
-			});
+	function bindInterface() {
+		var list = document.getElementById("build-list");
+		var ui = {
+			stats: document.querySelectorAll("[data-stat]"),
+			life: document.getElementById("life-fill"),
+			currency: document.getElementById("currency-symbol"),
+			routeSelect: document.getElementById("route-layout"),
+			routeInfo: document.getElementById("route-info"),
+			state: document.getElementById("battle-state"),
+			board: document.getElementById("td-board"),
+			orders: document.getElementById("orders-message"),
+			selection: document.getElementById("selection-actions"),
+			gameOver: document.getElementById("game-over"),
+			summary: document.getElementById("game-over-summary"),
+			pauseLabel: document.getElementById("pause-label"),
+			actions: {},
+			cards: {},
+			names: {}
+		};
 
-			this.balloontip = new TD.BalloonTip("panel-balloon-tip", {
-				scene: this.scene,
-				step_level: this.step_level,
-				render_level: 9
-			});
-			this.balloontip.addToScene(this.scene, 1, 9);
+		buildOptions.forEach(function (option) {
+			var type = option[0];
+			var button = document.createElement("button");
+			var icon = document.createElement("canvas");
+			var label = span("build-label", "");
+			var cost = TD.getDefaultBuildingAttributes(type).cost;
+			button.type = "button";
+			button.className = "build-card";
+			button.setAttribute("aria-pressed", "false");
+			icon.className = "build-art";
+			icon.width = icon.height = 84;
+			icon.setAttribute("aria-hidden", "true");
+			TD.paintBuilding(icon.getContext("2d"), type, 42, 42, 2.4, -0.72);
+			label.appendChild(span("build-title", option[1]));
+			label.appendChild(span("build-description", option[2]));
+			button.appendChild(icon);
+			button.appendChild(label);
+			button.appendChild(span("build-cost", "$" + cost));
+			button.onclick = function () {
+				var panel = TD.stage.current_act.current_scene.panel;
+				if (!panel.scene.canBuild()) return;
+				panel.notice = null;
+				panel.shop[type].toggleSelected();
+			};
+			list.appendChild(button);
+			ui.cards[type] = { button: button, cost: cost };
+			ui.names[type] = option[1];
+		});
 
-			// make buttons
-			// 暂停按钮
-			this.btn_pause = new TD.Button("panel-btn-pause", {
-				scene: this.scene,
-				x: this.x,
-				y: this.y + 260 * _TD.retina,
-				text: TD._t("button_pause_text"),
-				//desc: TD._t("button_pause_desc_0"),
-				step_level: this.step_level,
-				render_level: this.render_level + 1,
-				onClick: function () {
-					if (this.scene.state == 1) {
-						this.scene.pause();
-						this.text = TD._t("button_continue_text");
-						this.scene.panel.btn_upgrade.hide();
-						this.scene.panel.btn_sell.hide();
-						this.scene.panel.btn_restart.show();
-						//this.desc = TD._t("button_pause_desc_1");
-					} else if (this.scene.state == 2) {
-						this.scene.start();
-						this.text = TD._t("button_pause_text");
-						this.scene.panel.btn_restart.hide();
-						if (this.scene.map.selected_building) {
-							this.scene.panel.btn_upgrade.show();
-							this.scene.panel.btn_sell.show();
-						}
-						//this.desc = TD._t("button_pause_desc_0");
-					}
-				}
-			});
-			// 重新开始按钮
-			this.btn_restart = new TD.Button("panel-btn-restart", {
-				scene: this.scene,
-				x: this.x,
-				y: this.y + 300 * _TD.retina,
-				is_visiable: false,
-				text: TD._t("button_restart_text"),
-				step_level: this.step_level,
-				render_level: this.render_level + 1,
-				onClick: function () {
-					setTimeout(function () {
-						TD.stage.clear();
-						TD.is_paused = true;
-						TD.start();
-						TD.mouseHand(false);
-					}, 0);
-				}
-			});
-			// 建筑升级按钮
-			this.btn_upgrade = new TD.Button("panel-btn-upgrade", {
-				scene: this.scene,
-				x: this.x,
-				y: this.y + 300 * _TD.retina,
-				is_visiable: false,
-				text: TD._t("button_upgrade_text"),
-				step_level: this.step_level,
-				render_level: this.render_level + 1,
-				onClick: function () {
-					this.scene.map.selected_building.tryToUpgrade(this);
-				}
-			});
-			// 建筑出售按钮
-			this.btn_sell = new TD.Button("panel-btn-sell", {
-				scene: this.scene,
-				x: this.x,
-				y: this.y + 340 * _TD.retina,
-				is_visiable: false,
-				text: TD._t("button_sell_text"),
-				step_level: this.step_level,
-				render_level: this.render_level + 1,
-				onClick: function () {
-					this.scene.map.selected_building.tryToSell(this);
-				}
-			});
-		},
-		step: function () {
-			if (TD.life_recover) {
-				this._life_recover = this._life_recover2 = TD.life_recover;
-				this._life_recover_wait = this._life_recover_wait2 = TD.exp_fps * 3;
-				TD.life_recover = 0;
+		Array.prototype.forEach.call(document.querySelectorAll("[data-action]"), function (button) {
+			var action = button.dataset.action;
+			ui.actions[action] = button;
+			button.onclick = function () {
+				TD.stage.current_act.current_scene.panel.act(action);
+			};
+		});
+
+		ui.routeSelect.onchange = function () {
+			var panel = TD.stage.current_act.current_scene.panel;
+			panel.routePreset = this.value;
+			panel.routeView = "preview";
+			panel.notice = null;
+		};
+
+		document.addEventListener("keydown", function (event) {
+			if (event.key === "Escape" && TD.mode === "build") {
+				TD.stage.current_act.current_scene.panel.act("cancel");
 			}
+		});
+		return ui;
+	}
 
-			if (this._life_recover && (TD.iframe % TD.exp_fps_eighth == 0)) {
-				TD.life ++;
-				this._life_recover --;
-			}
-
-		},
-		render: function () {
-			// 画状态文字
-			var ctx = TD.ctx;
-
-			ctx.textAlign = "left";
-			ctx.textBaseline = "top";
-			ctx.fillStyle = "#000";
-			ctx.font = "normal " + (12 * _TD.retina) + "px 'Courier New'";
-			ctx.beginPath();
-			ctx.fillText(TD._t("panel_money_title") + TD.money, this.x, this.y);
-			ctx.fillText(TD._t("panel_score_title") + TD.score, this.x, this.y + 20 * _TD.retina);
-			ctx.fillText(TD._t("panel_life_title") + TD.life, this.x, this.y + 40 * _TD.retina);
-			ctx.fillText(TD._t("panel_building_title") + this.map.buildings.length,
-				this.x, this.y + 60 * _TD.retina);
-			ctx.fillText(TD._t("panel_monster_title") + this.map.monsters.length,
-				this.x, this.y + 80 * _TD.retina);
-			ctx.fillText(TD._t("wave_info", [this.scene.wave]), this.x, this.y + 210 * _TD.retina);
-			ctx.closePath();
-
-			if (this._life_recover_wait) {
-				// 画生命恢复提示
-				var a = this._life_recover_wait / this._life_recover_wait2;
-				ctx.fillStyle = "rgba(255, 0, 0, " + a + ")";
-				ctx.font = "bold " + (12 * _TD.retina) + "px 'Verdana'";
-				ctx.beginPath();
-				ctx.fillText("+" + this._life_recover2, this.x + 60 * _TD.retina, this.y + 40 * _TD.retina);
-				ctx.closePath();
-				this._life_recover_wait --;
-			}
-
-			// 在右下角画版本信息
-			ctx.textAlign = "right";
-			ctx.fillStyle = "#666";
-			ctx.font = "normal " + (12 * _TD.retina) + "px 'Courier New'";
-			ctx.beginPath();
-			ctx.fillText("version: " + TD.version + " | oldj.net", TD.stage.width - TD.padding,
-				TD.stage.height - TD.padding * 2);
-			ctx.closePath();
-
-			// 在左下角画FPS信息
-			ctx.textAlign = "left";
-			ctx.fillStyle = "#666";
-			ctx.font = "normal " + (12 * _TD.retina) + "px 'Courier New'";
-			ctx.beginPath();
-			ctx.fillText("FPS: " + TD.fps, TD.padding, TD.stage.height - TD.padding * 2);
-			ctx.closePath();
-		}
-	};
-
-	/**
-	 * @param id {String}
-	 * @param cfg {Object} 配置对象
-	 *		 至少需要包含以下项：
-	 *		 {
-	 *			 life: 怪物的生命值
-	 *			 shield: 怪物的防御值
-	 *			 speed: 怪物的速度
-	 *		 }
-	 */
 	TD.Panel = function (id, cfg) {
 		var panel = new TD.Element(id, cfg);
-		TD.lang.mix(panel, panel_obj);
-		panel._init(cfg);
+		panel.scene = cfg.scene;
+		panel.map = cfg.main_map;
+		panel.shop = {};
+		panel.routePreset = "switchback";
+		panel.routeView = null;
+		var panelMap = new TD.Map("panel-map", TD.lang.mix({
+			x: panel.scene.stage.width,
+			scene: panel.scene,
+			step_level: 1,
+			render_level: 7
+		}, cfg.map, false));
+		panel.scene.panel_map = panelMap;
+		panelMap.eachBuilding(function (building) {
+			panel.shop[building.type] = building;
+		});
 
+		panel.balloontip = createTooltip(panel.scene);
+
+		function actionButton() {
+			return new TD.Element(null, { is_visiable: false });
+		}
+
+		// Building selection owns the available actions and their price descriptions.
+		panel.btn_upgrade = actionButton();
+		panel.btn_sell = actionButton();
+
+		panel.report = function (message) {
+			this.notice = { text: message, until: Date.now() + 3000 };
+		};
+		panel.getBarricadePlan = function () {
+			var plan = this.cachedPlan;
+			if (!plan || this.cachedPreset !== this.routePreset || this.cachedRevision !== this.map.layoutRevision) {
+				plan = this.cachedPlan = this.map.getBarricadePlan(this.routePreset);
+				this.cachedPreset = this.routePreset;
+				this.cachedRevision = this.map.layoutRevision;
+			}
+			return plan;
+		};
+		panel.deployBarricades = function () {
+			var plan = this.getBarricadePlan();
+			var length = plan.path.length - 1;
+			this.routeView = "preview";
+			if (!plan.cells.length) {
+				this.report("该阵型的路障位置已全部布好。");
+			} else if (length < 0) {
+				this.report("这套阵型会堵住出入口，请调整已有工事或换一种阵型。");
+			} else if (length <= plan.currentLength) {
+				this.report("当前阵型已让敌军绕行，这次布阵不会延长路线。");
+			} else if (!this.map.monstersCanReachExit(plan.field)) {
+				this.report("敌军占着拟建的位置或会被围住，等敌军走开后再试。");
+			} else if (!TD.spend(plan.cost)) {
+				this.report("资金不足，布设这套阵型需要 $" + plan.cost + "。");
+			} else {
+				if (TD.mode === "build") this.shop[this.map.pre_building.type].toggleSelected();
+				plan.cells.forEach(function (grid) { grid.addBuilding("wall"); });
+				this.routeView = "deployed";
+				this.report("已布设 " + plan.cells.length + " 个路障，最短路线 " + plan.currentLength + " → " + length + " 格。");
+			}
+		};
+		panel.act = function (action) {
+			var map = this.map;
+			var active = this.scene.state === 1;
+			var editable = this.scene.canBuild();
+			if (action === "ranges") {
+				map.show_all_ranges = !map.show_all_ranges;
+			} else if (action === "unlimited" && editable) {
+				TD.unlimitedFunds = !TD.unlimitedFunds;
+				this.report(TD.unlimitedFunds ? "无限金币已开启，建造和升级免扣资金。" : "无限金币已关闭，当前资金 $" + TD.money + "。");
+			} else if (action === "preview-route" && editable) {
+				this.routeView = this.routeView ? null : "preview";
+			} else if (action === "deploy-route" && editable) {
+				this.deployBarricades();
+			} else if (action === "cancel" && editable && TD.mode === "build") {
+				this.shop[map.pre_building.type].toggleSelected();
+				this.notice = null;
+			} else if (action === "pause" && !this.scene.is_gameover) {
+				if (active) {
+					this.scene.pause();
+					map.onOut();
+					this.balloontip.hide();
+				} else {
+					this.scene.start();
+				}
+			} else if (action === "restart" && !active) {
+				TD.stage.clear();
+				TD.is_paused = true;
+				TD.start();
+				TD.mouseHand(false);
+			} else if (editable && map.selected_building) {
+				if (action === "upgrade") map.selected_building.tryToUpgrade();
+				if (action === "sell") {
+					map.selected_building.tryToSell();
+					this.notice = null;
+				}
+			}
+		};
+		panel.step = function () {
+			if (TD.life_recover) {
+				this.lifeToRecover = TD.life_recover;
+				this.report("据点正在恢复生命 +" + TD.life_recover);
+				TD.life_recover = 0;
+			}
+			if (this.lifeToRecover && TD.iframe % TD.exp_fps_eighth === 0) {
+				TD.life++;
+				this.lifeToRecover--;
+			}
+		};
+		panel.render = function () {
+			updateInterface(this);
+		};
+		panel.addToScene(panel.scene, 1, 7);
 		return panel;
 	};
 
-	// balloon tip对象的属性、方法。注意属性中不要有数组、对象等
-	// 引用属性，否则多个实例的相关属性会发生冲突
-	var balloontip_obj = {
-		_init: function (cfg) {
-			cfg = cfg || {};
-			this.scene = cfg.scene;
-		},
-		caculatePos: function () {
-			var el = this.el;
+	function updateInterface(panel) {
+		var ui = TD.interface || (TD.interface = bindInterface());
+		var map = panel.map;
+		var scene = panel.scene;
+		var active = scene.state === 1;
+		var editable = scene.canBuild();
+		var state = "active";
+		if (scene.is_gameover) state = "over";
+		else if (!active) state = "paused";
+		else if (!map.has_weapon && scene.wave === 0) state = "ready";
+		var statuses = { ready: "待部署", active: "防守中", paused: "已暂停", over: "防线失守" };
+		var equipped = TD.mode === "build" && map.pre_building;
+		var selected = map.selected_building;
+		var stats = {
+			life: TD.life,
+			money: TD.unlimitedFunds ? "∞" : TD.money,
+			wave: scene.wave,
+			score: TD.score,
+			buildings: map.buildings.filter(function (building) { return building.is_valid; }).length
+		};
+		var message;
+		var selectionActive = !!(editable && selected && panel.btn_upgrade.is_visiable);
 
-			this.x = el.cx + 0.5;
-			this.y = el.cy + 0.5;
+		Array.prototype.forEach.call(ui.stats, function (element) {
+			write(element, stats[element.dataset.stat]);
+		});
+		ui.currency.hidden = TD.unlimitedFunds;
+		ui.life.style.width = Math.max(0, Math.min(TD.life, 100)) + "%";
+		ui.state.dataset.state = state;
+		write(ui.state, statuses[state]);
+		Object.keys(ui.cards).forEach(function (type) {
+			var card = ui.cards[type];
+			card.button.disabled = !editable;
+			card.button.dataset.unaffordable = !TD.canAfford(card.cost);
+			card.button.setAttribute("aria-pressed", !!equipped && equipped.type === type);
+		});
 
-			if (this.x + this.width > this.scene.stage.width - TD.padding) {
-				this.x = this.x - this.width;
-			}
-
-			this.px = this.x + 5 * _TD.retina;
-			this.py = this.y + 4 * _TD.retina;
-		},
-		msg: function (txt, el) {
-			this.text = txt;
-			var ctx = TD.ctx;
-			ctx.font = "normal " + (12 * _TD.retina) + "px 'Courier New'";
-			this.width = Math.max(
-				ctx.measureText(txt).width + 10 * _TD.retina,
-				TD.lang.strLen2(txt) * 6 + 10 * _TD.retina
-				);
-			this.height = 20 * _TD.retina;
-
-			if (el && el.cx && el.cy) {
-				this.el = el;
-				this.caculatePos();
-
-				this.show();
-			}
-		},
-		step: function () {
-			if (!this.el || !this.el.is_valid) {
-				this.hide();
-				return;
-			}
-
-			if (this.el.is_monster) {
-				// monster 会移动，所以需要重新计算 tip 的位置
-				this.caculatePos();
-			}
-		},
-		render: function () {
-			if (!this.el) return;
-			var ctx = TD.ctx;
-
-			ctx.lineWidth = _TD.retina;
-			ctx.fillStyle = "rgba(255, 255, 0, 0.5)";
-			ctx.strokeStyle = "rgba(222, 222, 0, 0.9)";
-			ctx.beginPath();
-			ctx.rect(this.x, this.y, this.width, this.height);
-			ctx.closePath();
-			ctx.fill();
-			ctx.stroke();
-
-			ctx.textAlign = "left";
-			ctx.textBaseline = "top";
-			ctx.fillStyle = "#000";
-			ctx.font = "normal " + (12 * _TD.retina) + "px 'Courier New'";
-			ctx.beginPath();
-			ctx.fillText(this.text, this.px, this.py);
-			ctx.closePath();
-
+		ui.board.classList.toggle("is-building", !!equipped && editable);
+		ui.actions.unlimited.disabled = !editable;
+		ui.actions.unlimited.setAttribute("aria-pressed", TD.unlimitedFunds);
+		updateRouteInterface(panel, ui, editable);
+		ui.actions.ranges.setAttribute("aria-pressed", !!map.show_all_ranges);
+		ui.actions.pause.dataset.state = state;
+		ui.actions.pause.hidden = scene.is_gameover;
+		ui.actions.restart.hidden = active || scene.is_gameover;
+		ui.actions.cancel.hidden = !equipped || !editable;
+		ui.gameOver.hidden = !scene.is_gameover;
+		write(ui.pauseLabel, active ? "暂停" : "继续");
+		if (scene.is_gameover) {
+			write(ui.summary, "守至第 " + scene.wave + " 波 · 积分 " + TD.score);
 		}
-	};
 
-	/**
-	 * @param id {String}
-	 * @param cfg {Object} 配置对象
-	 *		 至少需要包含以下项：
-	 *		 {
-	 *			 scene: scene
-	 *		 }
-	 */
-	TD.BalloonTip = function (id, cfg) {
-		var balloontip = new TD.Element(id, cfg);
-		TD.lang.mix(balloontip, balloontip_obj);
-		balloontip._init(cfg);
-
-		return balloontip;
-	};
-
-	// button 对象的属性、方法。注意属性中不要有数组、对象等
-	// 引用属性，否则多个实例的相关属性会发生冲突
-	var button_obj = {
-		_init: function (cfg) {
-			cfg = cfg || {};
-			this.text = cfg.text;
-			this.onClick = cfg.onClick || TD.lang.nullFunc;
-			this.x = cfg.x;
-			this.y = cfg.y;
-			this.width = cfg.width || 80 * _TD.retina;
-			this.height = cfg.height || 30 * _TD.retina;
-			this.font_x = this.x + 8 * _TD.retina;
-			this.font_y = this.y + 9 * _TD.retina;
-			this.scene = cfg.scene;
-			this.desc = cfg.desc || "";
-
-			this.addToScene(this.scene, this.step_level, this.render_level);
-			this.caculatePos();
-		},
-		onEnter: function () {
-			TD.mouseHand(true);
-			if (this.desc) {
-				this.scene.panel.balloontip.msg(this.desc, this);
-			}
-		},
-		onOut: function () {
-			TD.mouseHand(false);
-			if (this.scene.panel.balloontip.el == this) {
-				this.scene.panel.balloontip.hide();
-			}
-		},
-		render: function () {
-			var ctx = TD.ctx;
-
-			ctx.lineWidth = 2 * _TD.retina;
-			ctx.fillStyle = this.is_hover ? "#eee" : "#ccc";
-			ctx.strokeStyle = "#999";
-			ctx.beginPath();
-			ctx.rect(this.x, this.y, this.width, this.height);
-			ctx.closePath();
-			ctx.fill();
-			ctx.stroke();
-
-			ctx.textAlign = "left";
-			ctx.textBaseline = "top";
-			ctx.fillStyle = "#000";
-			ctx.font = "normal " + (12 * _TD.retina) + "px 'Courier New'";
-			ctx.beginPath();
-			ctx.fillText(this.text, this.font_x, this.font_y);
-			ctx.closePath();
-			ctx.fill();
+		ui.selection.hidden = !selectionActive;
+		if (selectionActive) {
+			write(ui.actions.upgrade, TD.unlimitedFunds ? "免费升级" : "升级 $" + selected.getUpgradeCost());
+			write(ui.actions.sell, "出售 +$" + selected.getSellMoney());
+			ui.actions.upgrade.title = panel.btn_upgrade.desc || "";
+			ui.actions.sell.title = panel.btn_sell.desc || "";
 		}
-	};
 
-	/**
-	 * @param id {String}
-	 * @param cfg {Object} 配置对象
-	 *		 至少需要包含以下项：
-	 *		 {
-	 *			 x:
-	 *			 y:
-	 *			 text:
-	 *			 onClick: function
-	 *			 sence:
-	 *		 }
-	 */
-	TD.Button = function (id, cfg) {
-		cfg.on_events = ["enter", "out", "click"];
-		var button = new TD.Element(id, cfg);
-		TD.lang.mix(button, button_obj);
-		button._init(cfg);
+		if (state === "over") {
+			message = "重新开始，部署新的防线。";
+		} else if (panel.notice && panel.notice.until > Date.now()) {
+			message = panel.notice.text;
+		} else if (equipped) {
+			message = "已选" + ui.names[equipped.type] + "，点击空地部署。";
+		} else if (selected) {
+			message = ui.names[selected.type] + " · " + selected.level + " 级" +
+				(selected.is_weapon ? " · 射程 " + selected.range + " 格 · 击破 " + selected.killed : "");
+		} else if (!active) {
+			message = "战斗已暂停，仍可布阵、升级和出售。";
+		} else if (state === "ready") {
+			message = "建造第一座攻击塔，敌军就会开始进攻。";
+		} else {
+			message = "敌军会绕开工事。点击已部署的塔，可查看射程并升级。";
+		}
+		write(ui.orders, message);
+	}
 
-		return button;
-	};
+	function updateRouteInterface(panel, ui, editable) {
+		var plan = panel.getBarricadePlan();
+		var view = editable ? panel.routeView : null;
+		var map = panel.map;
+		var length = plan.path.length - 1;
+		ui.routeSelect.disabled = !editable;
+		if (ui.routeSelect.value !== panel.routePreset) ui.routeSelect.value = panel.routePreset;
+		ui.actions["preview-route"].disabled = !editable;
+		ui.actions["preview-route"].setAttribute("aria-pressed", !!view);
+		write(ui.actions["preview-route"], view ? "隐藏" : "预览");
+		ui.actions["deploy-route"].disabled = !editable;
+		ui.routeInfo.dataset.unaffordable = !TD.canAfford(plan.cost);
+		if (view === "preview") {
+			map.routeOverlay = plan;
+		} else if (view === "deployed") {
+			map.routeOverlay = { path: plan.currentPath, cells: [] };
+		} else {
+			map.routeOverlay = null;
+		}
+		var summary = "当前最短 " + plan.currentLength + " 格";
+		if (plan.cells.length) {
+			var price = TD.unlimitedFunds ? "免费" : "$" + plan.cost;
+			summary = plan.cells.length + " 个路障 · " + price + " · " +
+				(length < 0 ? "路线会被堵住" : plan.currentLength + " → " + length + " 格");
+		} else if (view === "deployed") {
+			summary = "布阵完成 · " + summary;
+		}
+		write(ui.routeInfo, summary);
+	}
 
+	function createTooltip(scene) {
+		var tip = new TD.Element("panel-balloon-tip", { is_visiable: false });
+		var scale = _TD.retina;
+		var font = "500 " + 13 * scale + "px 'Microsoft YaHei UI', sans-serif";
 
-	// gameover 对象的属性、方法。注意属性中不要有数组、对象等
-	// 引用属性，否则多个实例的相关属性会发生冲突
-	var gameover_obj = {
-		_init: function (cfg) {
-			this.panel = cfg.panel;
-			this.scene = cfg.scene;
-
-			this.addToScene(this.scene, 1, 9);
-		},
-		render: function () {
-
-			this.panel.btn_pause.hide();
-			this.panel.btn_upgrade.hide();
-			this.panel.btn_sell.hide();
-			this.panel.btn_restart.show();
-
+		tip.msg = function (text, element) {
+			if (!element || !element.cx || !element.cy) return;
+			TD.ctx.save();
+			TD.ctx.font = font;
+			this.width = Math.min(scene.stage.width - 12 * scale, TD.ctx.measureText(text).width + 16 * scale);
+			TD.ctx.restore();
+			this.text = text;
+			this.el = element;
+			this.show();
+		};
+		tip.step = function () {
+			if (this.el && !this.el.is_valid) this.hide();
+		};
+		tip.render = function () {
 			var ctx = TD.ctx;
-			ctx.textAlign = "center";
+			var w = this.width;
+			var h = 25 * scale;
+			var x = Math.max(4 * scale, Math.min(this.el.cx + 10 * scale, scene.stage.width - w - 4 * scale));
+			var y = this.el.cy - h - 6 * scale;
+			if (y < 4 * scale) y = this.el.cy + 10 * scale;
+			ctx.save();
+			ctx.fillStyle = "#1c251e";
+			ctx.strokeStyle = "#b5a477";
+			ctx.lineWidth = scale;
+			ctx.fillRect(x, y, w, h);
+			ctx.strokeRect(x, y, w, h);
+			ctx.fillStyle = "#f6edd6";
+			ctx.font = font;
+			ctx.textAlign = "left";
 			ctx.textBaseline = "middle";
-			ctx.fillStyle = "#ccc";
-			ctx.font = "bold 62px 'Verdana'";
-			ctx.beginPath();
-			ctx.fillText("GAME OVER", this.width / 2, this.height / 2);
-			ctx.closePath();
-			ctx.fillStyle = "#f00";
-			ctx.font = "bold 60px 'Verdana'";
-			ctx.beginPath();
-			ctx.fillText("GAME OVER", this.width / 2, this.height / 2);
-			ctx.closePath();
-
-		}
-	};
-
-	/**
-	 * @param id {String}
-	 * @param cfg {Object} 配置对象
-	 *		 至少需要包含以下项：
-	 *		 {
-	 *			 panel:
-	 *			 scene:
-	 *		 }
-	 */
-	TD.GameOver = function (id, cfg) {
-		var obj = new TD.Element(id, cfg);
-		TD.lang.mix(obj, gameover_obj);
-		obj._init(cfg);
-
-		return obj;
-	};
-
-
-	/**
-	 * 恢复 n 点生命值
-	 * @param n
-	 */
-	TD.recover = function (n) {
-//		TD.life += n;
-		TD.life_recover = n;
-		TD.log("life recover: " + n);
-	};
-
-}); // _TD.a.push end
-
+			ctx.fillText(this.text, x + 8 * scale, y + h / 2, w - 16 * scale);
+			ctx.restore();
+		};
+		tip.addToScene(scene, 1, 9);
+		return tip;
+	}
+});

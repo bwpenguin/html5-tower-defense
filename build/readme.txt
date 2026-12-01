@@ -1,8 +1,4 @@
-说明：
+双击 td.html 即可游玩。移动或分发时，请保留同目录下的 CSS、图片及 JavaScript 文件。
 
-如果你是从 github.com 等地方下载的本源码，则此文件夹下的文件可能不是最新的。
-请转到 ../tools/ 目录，执行：
-
-python deploy.py
-
-以便将 ../src/ 目录下的最新代码合并、压缩到本目录下。
+如果修改了 src，进入项目根目录后执行 npm install，再执行 npm run build。
+构建命令会同步 HTML、CSS 和图片，并更新中英文 JavaScript 包。

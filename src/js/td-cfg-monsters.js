@@ -14,33 +14,51 @@ _TD.a.push(function (TD) {
 	/**
 	 * 默认的怪物渲染方法
 	 */
+	var coats = ["#ad8064", "#b5715a", "#bf8557", "#9c725b", "#a5a189", "#c28166", "#a18868", "#cb9e66", "#8a9b8c"];
+
 	function defaultMonsterRender() {
 		if (!this.is_valid || !this.grid) return;
 		var ctx = TD.ctx;
-
-		// 画一个圆代表怪物
-		ctx.strokeStyle = "#000";
-		ctx.lineWidth = 1;
-		ctx.fillStyle = this.color;
+		var scale = _TD.retina;
+		var size = Math.max(5.2, this.r / scale);
+		ctx.save();
+		ctx.translate(this.cx, this.cy);
+		ctx.scale(scale, scale);
+		ctx.fillStyle = "#1a2119b5";
 		ctx.beginPath();
-		ctx.arc(this.cx, this.cy, this.r, 0, Math.PI * 2, true);
+		ctx.ellipse(1, size * 0.55, size, size * 0.7, 0, 0, Math.PI * 2);
+		ctx.fill();
+
+		ctx.save();
+		ctx.rotate(Math.atan2(this._dy, this._dx) + Math.PI / 2);
+		ctx.lineJoin = "round";
+		ctx.lineWidth = 1.2;
+		ctx.fillStyle = coats[this.idx] || coats[0];
+		ctx.strokeStyle = "#302d24";
+		ctx.beginPath();
+		ctx.moveTo(0, -size);
+		ctx.lineTo(size * 0.9, -size * 0.35);
+		ctx.lineTo(size * 0.68, size * 0.75);
+		ctx.lineTo(0, size * 0.95);
+		ctx.lineTo(-size * 0.68, size * 0.75);
+		ctx.lineTo(-size * 0.9, -size * 0.35);
 		ctx.closePath();
 		ctx.fill();
 		ctx.stroke();
+		ctx.fillStyle = "#5b493a";
+		ctx.fillRect(-size * 0.55, size * 0.1, size * 1.1, size * 0.36);
+		ctx.fillStyle = "#eee0bb";
+		ctx.fillRect(-size * 0.45, -size * 0.52, size * 0.9, 1.5);
+		ctx.restore();
 
-		// 画怪物的生命值
 		if (TD.show_monster_life) {
-			var s = Math.floor(TD.grid_size / 4),
-				l = s * 2 - 2 * _TD.retina;
-			ctx.fillStyle = "#000";
-			ctx.beginPath();
-			ctx.fillRect(this.cx - s, this.cy - this.r - 6, s * 2, 4 * _TD.retina);
-			ctx.closePath();
-			ctx.fillStyle = "#f00";
-			ctx.beginPath();
-			ctx.fillRect(this.cx - s + _TD.retina, this.cy - this.r - (6 - _TD.retina), this.life * l / this.life0, 2 * _TD.retina);
-			ctx.closePath();
+			var width = Math.max(12, size * 2);
+			ctx.fillStyle = "#20271d";
+			ctx.fillRect(-width / 2 - 1, -size - 5, width + 2, 4);
+			ctx.fillStyle = this.life > this.life0 * 0.4 ? "#efbd75" : "#e77f64";
+			ctx.fillRect(-width / 2, -size - 4, width * this.life / this.life0, 2);
 		}
+		ctx.restore();
 	}
 
 	/**

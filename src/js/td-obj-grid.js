@@ -50,30 +50,17 @@ _TD.a.push(function (TD) {
 				return true;
 			}
 
-			var is_blocked,
-				_this = this,
-				fw = new TD.FindWay(
-					this.map.grid_x, this.map.grid_y,
-					this.map.entrance.mx, this.map.entrance.my,
-					this.map.exit.mx, this.map.exit.my,
-					function (x, y) {
-						return !(x == _this.mx && y == _this.my) && _this.map.checkPassable(x, y);
-					}
-				);
-
-			is_blocked = fw.is_blocked;
-
-			if (!is_blocked) {
-				is_blocked = !!this.map.anyMonster(function (obj) {
-					return obj.chkIfBlocked(_this.mx, _this.my);
-				});
-				if (is_blocked)
-					this._block_msg = TD._t("monster_be_blocked");
-			} else {
+			var field = this.map.getRouteField([this]);
+			var blocked = field.distance(this.map.entrance) < 0;
+			if (blocked) {
 				this._block_msg = TD._t("blocked");
+				return true;
 			}
-
-			return is_blocked;
+			if (!this.map.monstersCanReachExit(field)) {
+				this._block_msg = TD._t("monster_be_blocked");
+				return true;
+			}
+			return false;
 		},
 
 		/**
@@ -82,12 +69,12 @@ _TD.a.push(function (TD) {
 		 */
 		buyBuilding: function (building_type) {
 			var cost = TD.getDefaultBuildingAttributes(building_type).cost || 0;
-			if (TD.money >= cost) {
-				TD.money -= cost;
+			if (TD.spend(cost)) {
 				this.addBuilding(building_type);
+				this.scene.panel.notice = null;
 			} else {
 				TD.log(TD._t("not_enough_money", [cost]));
-				this.scene.panel.balloontip.msg(TD._t("not_enough_money", [cost]), this);
+				this.scene.panel.report(TD._t("not_enough_money", [cost]));
 			}
 		},
 
@@ -96,6 +83,7 @@ _TD.a.push(function (TD) {
 		 * @param building_type {String}
 		 */
 		addBuilding: function (building_type) {
+			var replacedWeapon = this.building && this.building.is_weapon;
 			if (this.building) {
 				// 如果当前格子已经有建筑，先将其移除
 				this.removeBuilding();
@@ -112,7 +100,8 @@ _TD.a.push(function (TD) {
 			this.map.buildings.push(building);
 			this.building = building;
 			this.build_flag = 2;
-			this.map.checkHasWeapon();
+			this.map.layoutRevision++;
+			if (building.is_weapon || replacedWeapon) this.map.checkHasWeapon();
 			if (this.map.pre_building)
 				this.map.pre_building.hide();
 		},
@@ -123,8 +112,10 @@ _TD.a.push(function (TD) {
 		removeBuilding: function () {
 			if (this.build_flag == 2)
 				this.build_flag = 1;
-			if (this.building)
+			if (this.building) {
 				this.building.remove();
+				this.map.layoutRevision++;
+			}
 			this.building = null;
 		},
 
@@ -146,68 +137,13 @@ _TD.a.push(function (TD) {
 			this.map.select_hl[show ? "show" : "hide"](this);
 		},
 
-		render: function () {
-			var ctx = TD.ctx,
-				px = this.x + 0.5,
-				py = this.y + 0.5;
-
-			//if (this.map.is_main_map) {
-			//ctx.drawImage(this.map.res,
-			//0, 0, 32, 32, this.x, this.y, 32, 32
-			//);
-			//}
-
-			if (this.is_hover) {
-				ctx.fillStyle = "rgba(255, 255, 200, 0.2)";
-				ctx.beginPath();
-				ctx.fillRect(px, py, this.width, this.height);
-				ctx.closePath();
-				ctx.fill();
-			}
-
-			if (this.passable_flag == 0) {
-				// 不可通过
-				ctx.fillStyle = "#fcc";
-				ctx.beginPath();
-				ctx.fillRect(px, py, this.width, this.height);
-				ctx.closePath();
-				ctx.fill();
-			}
-
-			/**
-			 * 画入口及出口
-			 */
-			if (this.is_entrance || this.is_exit) {
-				ctx.lineWidth = 1;
-				ctx.fillStyle = "#ccc";
-				ctx.beginPath();
-				ctx.fillRect(px, py, this.width, this.height);
-				ctx.closePath();
-				ctx.fill();
-
-				ctx.strokeStyle = "#666";
-				ctx.fillStyle = this.is_entrance ? "#fff" : "#666";
-				ctx.beginPath();
-				ctx.arc(this.cx, this.cy, TD.grid_size * 0.325, 0, Math.PI * 2, true);
-				ctx.closePath();
-				ctx.fill();
-				ctx.stroke();
-			}
-
-			ctx.strokeStyle = "#eee";
-			ctx.lineWidth = 1;
-			ctx.beginPath();
-			ctx.strokeRect(px, py, this.width, this.height);
-			ctx.closePath();
-			ctx.stroke();
-		},
 
 		/**
 		 * 鼠标进入当前格子事件
 		 */
 		onEnter: function () {
-			if (this.map.is_main_map && TD.mode == "build") {
-				if (this.build_flag == 1) {
+			if (this.map.is_main_map && this.scene.canBuild() && TD.mode == "build") {
+				if (this.build_flag == 1 && this.passable_flag && !this.is_entrance && !this.is_exit) {
 					this.map.pre_building.show();
 					this.map.pre_building.locate(this);
 				} else {
@@ -245,13 +181,15 @@ _TD.a.push(function (TD) {
 		 * 鼠标点击了当前格子事件
 		 */
 		onClick: function () {
-			if (this.scene.state != 1) return;
+			if (!this.scene.canBuild()) return;
 
 			if (TD.mode == "build" && this.map.is_main_map && !this.building) {
 				// 如果处于建设模式下，并且点击在主地图的空格子上，则尝试建设指定建筑
-				if (this.checkBlock()) {
+				if (!this.passable_flag || !this.build_flag) {
+					this.scene.panel.report(TD._t("_cant_build"));
+				} else if (this.checkBlock()) {
 					// 起点与终点之间被阻塞，不能修建
-					this.scene.panel.balloontip.msg(this._block_msg, this);
+					this.scene.panel.report(this._block_msg);
 				} else {
 					// 购买建筑
 					this.buyBuilding(this.map.pre_building.type);

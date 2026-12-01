@@ -91,8 +91,8 @@ _TD.a.push(function (TD) {
 	TD.getDefaultStageData = function (k) {
 		var data = {
 			stage_main: {
-				width: 640 * _TD.retina, // px
-				height: 560 * _TD.retina,
+				width: TD.grid_size * 16,
+				height: TD.grid_size * 16,
 				init: _stage_main_init,
 				step2: _stage_main_step2
 			},
@@ -102,8 +102,8 @@ _TD.a.push(function (TD) {
 				map: {
 					grid_x: 16,
 					grid_y: 16,
-					x: TD.padding,
-					y: TD.padding,
+					x: 0,
+					y: 0,
 					entrance: [0, 0],
 					exit: [15, 15],
 					grids_cfg: [
@@ -139,13 +139,9 @@ _TD.a.push(function (TD) {
 					]
 				},
 				panel: {
-					x: TD.padding * 2 + TD.grid_size * 16,
-					y: TD.padding,
 					map: {
 						grid_x: 3,
 						grid_y: 3,
-						x: 0,
-						y: 110 * _TD.retina,
 						grids_cfg: [
 							{
 								pos: [0, 0],

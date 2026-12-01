@@ -4,6 +4,7 @@
   "description": "HTML5 塔防游戏",
   "main": "td.js",
   "scripts": {
+    "build": "node tools/build.cjs",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
@@ -22,6 +23,7 @@
     "gulp-concat": "~2.6.0",
     "gulp-sourcemaps": "^1.5.2",
     "gulp-uglify": "~1.4.0",
+    "terser": "^5.46.0",
     "yargs": "^3.24.0"
   }
 }

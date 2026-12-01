@@ -256,6 +256,9 @@ _TD.a.push(function (TD) {
 		pause: function () {
 			this.state = 2;
 		},
+		canBuild: function () {
+			return !this.is_gameover && (this.state === 1 || this.state === 2);
+		},
 		end: function () {
 			this.state = 3;
 			var f;
@@ -343,9 +346,6 @@ _TD.a.push(function (TD) {
 				this._render_elements[i] = a;
 			}
 
-			if (this.is_gameover) {
-				this.panel.gameover_obj.show();
-			}
 		},
 		addElement: function (el, step_level, render_level) {
 			//TD.log([step_level, render_level]);

@@ -46,8 +46,6 @@ _TD.a.push(function (TD) {
 			this.speed = cfg.speed;
 			this.bullet_speed = cfg.bullet_speed;
 			this.is_pre_building = !!cfg.is_pre_building;
-			this.blink = this.is_pre_building;
-			this.wait_blink = this._default_wait_blink = 20;
 			this.is_weapon = (this.type != "wall"); // 墙等不可攻击的建筑此项为 false ，其余武器此项为 true
 
 			var o = TD.getDefaultBuildingAttributes(this.type);
@@ -97,7 +95,10 @@ _TD.a.push(function (TD) {
 
 				if (!this.map.is_main_map) {
 					// 在面版地图中选中了建筑，进入建筑模式
-					this.scene.map.preBuild(this.type);
+					this.scene.map.selected_building = null;
+				this.scene.panel.btn_upgrade.hide();
+				this.scene.panel.btn_sell.hide();
+				this.scene.map.preBuild(this.type);
 				} else {
 					// 取消建筑模式
 					this.scene.map.cancelPreBuild();
@@ -164,7 +165,6 @@ _TD.a.push(function (TD) {
 			this.px = this.x + 0.5;
 			this.py = this.y + 0.5;
 
-			this.wait_blink = this._default_wait_blink;
 			this._fire_wait = Math.floor(Math.max(2 / (this.speed * TD.global_speed), 1));
 			this._fire_wait2 = this._fire_wait;
 
@@ -288,13 +288,12 @@ _TD.a.push(function (TD) {
 			this.range_px = this.range * TD.grid_size;
 		},
 
-		tryToUpgrade: function (btn) {
+		tryToUpgrade: function () {
 			var cost = this.getUpgradeCost(),
 				msg = "";
-			if (cost > TD.money) {
+			if (!TD.spend(cost)) {
 				msg = TD._t("not_enough_money", [cost]);
 			} else {
-				TD.money -= cost;
 				this.money += cost;
 				this.upgrade();
 				msg = TD._t("upgrade_success", [
@@ -304,7 +303,7 @@ _TD.a.push(function (TD) {
 			}
 
 			this.updateBtnDesc();
-			this.scene.panel.balloontip.msg(msg, btn);
+			this.scene.panel.report(msg);
 		},
 
 		tryToSell: function () {
@@ -322,57 +321,27 @@ _TD.a.push(function (TD) {
 		},
 
 		step: function () {
-			if (this.blink) {
-				this.wait_blink--;
-				if (this.wait_blink < -this._default_wait_blink)
-					this.wait_blink = this._default_wait_blink;
-			}
-
 			this.findTaget();
 			this.tryToFire();
 		},
 
 		render: function () {
-			if (!this.is_visiable || this.wait_blink < 0) return;
-
-			var ctx = TD.ctx;
-
+			if (!this.is_visiable || !this.map.is_main_map) return;
 			TD.renderBuilding(this);
 
-			if (
-				this.map.is_main_map &&
-				(
-					this.is_selected || (this.is_pre_building) ||
-					this.map.show_all_ranges
-				) &&
-				this.is_weapon && this.range > 0 && this.grid
-			) {
-				// 画射程
-				ctx.lineWidth = _TD.retina;
-				ctx.fillStyle = "rgba(187, 141, 32, 0.15)";
-				ctx.strokeStyle = "#bb8d20";
-				ctx.beginPath();
-				ctx.arc(this.cx, this.cy, this.range_px, 0, Math.PI * 2, true);
-				ctx.closePath();
-				ctx.fill();
-				ctx.stroke();
-			}
-
-			if (this.type == "laser_gun" && this.target && this.target.is_valid) {
-				// 画激光
-				ctx.lineWidth = 3 * _TD.retina;
-				ctx.strokeStyle = "rgba(50, 50, 200, 0.5)";
+			if (this.type === "laser_gun" && this.target && this.target.is_valid) {
+				var ctx = TD.ctx;
+				ctx.save();
 				ctx.beginPath();
 				ctx.moveTo(this.cx, this.cy);
 				ctx.lineTo(this.target.cx, this.target.cy);
-				ctx.closePath();
+				ctx.lineWidth = 4 * _TD.retina;
+				ctx.strokeStyle = "rgba(125, 222, 193, 0.55)";
 				ctx.stroke();
 				ctx.lineWidth = _TD.retina;
-				ctx.strokeStyle = "rgba(150, 150, 255, 0.5)";
-				ctx.beginPath();
-				ctx.lineTo(this.cx, this.cy);
-				ctx.closePath();
+				ctx.strokeStyle = "#c6ffe9";
 				ctx.stroke();
+				ctx.restore();
 			}
 		},
 
@@ -396,7 +365,7 @@ _TD.a.push(function (TD) {
 		},
 
 		onClick: function () {
-			if (this.is_pre_building || this.scene.state != 1) return;
+			if (this.is_pre_building || !this.scene.canBuild()) return;
 			this.toggleSelected();
 		}
 	};
@@ -524,11 +493,20 @@ _TD.a.push(function (TD) {
 
 		render: function () {
 			var ctx = TD.ctx;
-			ctx.fillStyle = this.color;
+			var radius = Math.max(1.2, this.r * 0.65);
+			ctx.save();
+			ctx.lineCap = "round";
+			ctx.lineWidth = radius * 1.45;
+			ctx.strokeStyle = "#f0c879b0";
 			ctx.beginPath();
-			ctx.arc(this.cx, this.cy, this.r, 0, Math.PI * 2, true);
-			ctx.closePath();
+			ctx.moveTo(this.cx - this.vx * 0.6, this.cy - this.vy * 0.6);
+			ctx.lineTo(this.cx, this.cy);
+			ctx.stroke();
+			ctx.fillStyle = "#fff1ba";
+			ctx.beginPath();
+			ctx.arc(this.cx, this.cy, radius, 0, Math.PI * 2);
 			ctx.fill();
+			ctx.restore();
 		}
 	};
 

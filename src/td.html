@@ -1,53 +1,117 @@
-﻿<!DOCTYPE html>
-<html>
+<!DOCTYPE html>
+<html lang="zh-CN">
 <head>
 	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=1.0, user-scalable=yes">
-	<title>HTML5 Tower Defense</title>
-	<link href="css/c.css" rel="stylesheet" media="screen">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>林地防线 · HTML5 塔防游戏</title>
+	<link href="css/c.css" rel="stylesheet">
 </head>
-
 <body id="tower-defense">
-<div id="wrapper">
-	<div id="td-wrapper">
-		<h1>HTML5 塔防游戏</h1>
+	<main id="wrapper">
+		<header class="game-header">
+			<div class="game-brand">
+				<span class="brand-mark" aria-hidden="true"><span></span></span>
+				<div>
+					<p class="game-name">HTML5 塔防游戏</p>
+					<h1>林地防线</h1>
+				</div>
+			</div>
+			<dl class="game-stats" aria-label="战况">
+				<div class="stat stat-life"><dt>生命</dt><dd><span data-stat="life">100</span><small> / 100</small></dd><span class="life-track" aria-hidden="true"><i id="life-fill"></i></span></div>
+				<div class="stat"><dt>资金</dt><dd><span class="gold" id="currency-symbol">$</span><span data-stat="money">500</span></dd></div>
+				<div class="stat"><dt>波次</dt><dd data-stat="wave">0</dd></div>
+				<div class="stat"><dt>积分</dt><dd data-stat="score">0</dd></div>
+			</dl>
+		</header>
 
-		<div id="td-loading">加载中...</div>
-		<div id="td-board">
-			<canvas id="td-canvas">抱歉，您的浏览器不支持 HTML 5 Canvas 标签，请使用 IE9 / Chrome / Opera 等浏览器浏览本页以获得最佳效果。</canvas>
+		<div class="game-layout">
+			<section class="battlefield" aria-labelledby="battle-title">
+				<header class="section-heading">
+					<div><h2 id="battle-title">战场</h2><p>无尽防守 · 16 × 16</p></div>
+					<p class="battle-state" id="battle-state">待部署</p>
+				</header>
+				<div class="map-frame">
+					<div id="td-board">
+						<canvas id="td-canvas" width="512" height="512" aria-label="战场，左上角为敌军入口，右下角为防守据点">战场需要支持 HTML5 Canvas 的浏览器。</canvas>
+						<div class="game-over" id="game-over" hidden>
+							<div class="game-over-card">
+								<h2>防线失守</h2>
+								<p id="game-over-summary"></p>
+								<button type="button" class="primary-button" data-action="restart">重新开始</button>
+							</div>
+						</div>
+					</div>
+				</div>
+				<div class="map-legend" aria-label="地图图例">
+					<span><i class="legend-marker entrance-marker" aria-hidden="true"></i>敌军入口</span>
+					<span><i class="legend-marker exit-marker" aria-hidden="true"></i>防守据点</span>
+					<span><i class="legend-marker obstacle-marker" aria-hidden="true"></i>不可通行</span>
+					<span><i class="legend-marker reserved-marker" aria-hidden="true"></i>禁止建造</span>
+				</div>
+			</section>
+
+			<aside class="command-panel" aria-labelledby="command-title">
+				<header class="section-heading command-heading">
+					<div><h2 id="command-title">建造工事</h2><p>选择工事，再点击战场格子</p></div>
+					<span class="panel-count"><span data-stat="buildings">2</span> 座工事</span>
+				</header>
+				<div id="build-list" class="build-list"></div>
+
+				<section class="route-tools" aria-labelledby="route-title">
+					<h3 id="route-title">路障阵型</h3>
+					<div class="route-controls">
+						<select id="route-layout" aria-labelledby="route-title">
+							<option value="switchback">S 形折返</option>
+							<option value="loop">回形长廊</option>
+						</select>
+						<button type="button" data-action="preview-route" aria-pressed="false">预览</button>
+						<button type="button" data-action="deploy-route" class="primary-button">一键布阵</button>
+					</div>
+					<p class="route-info" id="route-info"></p>
+				</section>
+
+				<section class="orders" aria-label="部署指令">
+					<p id="orders-message" role="status">建造第一座攻击塔，敌军就会开始进攻。</p>
+					<div class="selection-actions" id="selection-actions" hidden>
+						<button type="button" data-action="upgrade">升级</button>
+						<button type="button" data-action="sell">出售</button>
+					</div>
+					<button type="button" class="cancel-build" data-action="cancel" hidden>取消部署 <kbd>Esc</kbd></button>
+				</section>
+
+				<div class="game-controls">
+					<button type="button" data-action="ranges" aria-pressed="false"><span class="range-icon" aria-hidden="true"></span>射程</button>
+					<button type="button" data-action="unlimited" aria-pressed="false">无限金币</button>
+					<button type="button" data-action="pause" class="primary-button"><span class="pause-icon" aria-hidden="true"></span><span id="pause-label">暂停</span></button>
+					<button type="button" data-action="restart" hidden>重新开始</button>
+				</div>
+			</aside>
 		</div>
-	</div>
-	<div id="about">
-		<a href="http://oldj.net/article/html5-tower-defense/" target="_blank">关于</a> |
-		<a href="https://github.com/oldj/html5-tower-defense" target="_blank">源码</a> |
-		<a href="http://oldj.net/">oldj.net</a> &copy; 2010-2011
-	</div>
-</div>
 
-<script type="text/javascript" src="js/td.js"></script>
-<script type="text/javascript" src="js/td-lang.js"></script>
-<script type="text/javascript" src="js/td-event.js"></script>
-<script type="text/javascript" src="js/td-stage.js"></script>
-<script type="text/javascript" src="js/td-element.js"></script>
-<script type="text/javascript" src="js/td-obj-map.js"></script>
-<script type="text/javascript" src="js/td-obj-grid.js"></script>
-<script type="text/javascript" src="js/td-obj-building.js"></script>
-<script type="text/javascript" src="js/td-obj-monster.js"></script>
-<script type="text/javascript" src="js/td-obj-panel.js"></script>
-<script type="text/javascript" src="js/td-data-stage-1.js"></script>
-<script type="text/javascript" src="js/td-cfg-buildings.js"></script>
-<script type="text/javascript" src="js/td-cfg-monsters.js"></script>
-<script type="text/javascript" src="js/td-render-buildings.js"></script>
-<script type="text/javascript" src="js/td-msg-zh.js"></script>
-<script type="text/javascript" src="js/td-walk.js"></script>
+		<footer id="about">
+			<span>HTML5 Tower Defense · 原作 oldj</span>
+			<div><a href="https://oldj.net/article/html5-tower-defense/" rel="noopener" target="_blank">游戏说明</a><a href="https://github.com/oldj/html5-tower-defense" rel="noopener" target="_blank">原作源码</a></div>
+		</footer>
+	</main>
 
-<!--<script type="text/javascript" src="td-pkg-min.js?fmts=1"></script>-->
-<script type="text/javascript">
-	window.onload = function () {
+	<script src="js/td.js"></script>
+	<script src="js/td-lang.js"></script>
+	<script src="js/td-event.js"></script>
+	<script src="js/td-stage.js"></script>
+	<script src="js/td-element.js"></script>
+	<script src="js/td-obj-map.js"></script>
+	<script src="js/td-obj-grid.js"></script>
+	<script src="js/td-obj-building.js"></script>
+	<script src="js/td-obj-monster.js"></script>
+	<script src="js/td-obj-panel.js"></script>
+	<script src="js/td-data-stage-1.js"></script>
+	<script src="js/td-cfg-buildings.js"></script>
+	<script src="js/td-cfg-monsters.js"></script>
+	<script src="js/td-render-buildings.js"></script>
+	<script src="js/td-msg-zh.js"></script>
+	<script src="js/td-walk.js"></script>
+	<script>
 		_TD.init("td-board", true);
-		document.getElementById("td-loading").style.display = "none";
-		document.getElementById("td-board").style.display = "block";
-	};
-</script>
+	</script>
 </body>
 </html>
