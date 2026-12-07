@@ -4,7 +4,7 @@ u"""
 发布脚本
 
 此脚本把 src 目录下的 js 合并成一个，压缩，放到 build 目录下，
-再更新 build/td.html 里 .js 文件的时间戳以防止浏览器缓存。
+再更新 build/woodland-defense-desktop.html 里 .js 文件的时间戳以防止浏览器缓存。
 """
 
 import os
@@ -15,9 +15,9 @@ from compressor import compressor
 
 
 def updateHTML():
-	u"更新 td.html 中 js 文件的时间戳，以防止最终访问页面时的缓存"
+	u"更新 woodland-defense-desktop.html 中 js 文件的时间戳，以防止最终访问页面时的缓存"
 
-	tdh = "../build/td.html"
+	tdh = "../build/woodland-defense-desktop.html"
 	tdh = tdh.replace("/", os.sep)
 	html = open(tdh).read()
 	html = re.sub(r"\.js\?fmts=[\d\.]+", ".js?fmts=%.1f" % time.time(), html)

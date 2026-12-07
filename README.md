@@ -4,12 +4,9 @@
 
 ## 开始游玩
 
-- **电脑**：克隆或下载项目后，用现代浏览器打开 [src/td.html](src/td.html) 或 [build/td.html](build/td.html)，可以离线玩。
-- **手机**：在项目根目录运行下面的命令，用手机浏览器打开 `http://<电脑的局域网 IP>:8765/td.html`。手机和电脑需要接入同一可互通的局域网。
-
-```sh
-python -m http.server 8765 --directory build
-```
+- **电脑版**：克隆或下载项目后，用浏览器打开 [build/woodland-defense-desktop.html](build/woodland-defense-desktop.html)。请保留 `build/` 的目录结构。开发时可以直接打开 [源码版](src/woodland-defense-desktop.html)。
+- **手机版（离线单文件）**：下载或从解压后的项目中取出 [build/woodland-defense-mobile.html](build/woodland-defense-mobile.html)，把这一个文件传到手机，用能运行本地 HTML 脚本的浏览器打开。页面、代码和图片都内嵌在文件中，可以断网游玩。
+- 从 GitHub 下载时请用文件页的下载按钮保存 `.html` 文件，再在手机上打开。若打开后只看到静态预览，需要用支持运行本地 HTML 的应用打开该文件。
 
 ## 操作与玩法
 
@@ -44,8 +41,8 @@ npm run build
 | 目录 | 用途 |
 | --- | --- |
 | `src/` | 页面、样式、Canvas 游戏代码和原始素材 |
-| `tools/build.cjs` | 生成发布页面、脚本和 source map |
-| `build/` | 可直接分发的发布目录，分发时请保留整个目录 |
+| `tools/build.cjs` | 生成发布页面、脚本、source map 和手机离线单文件 |
+| `build/` | 普通版分发时保留目录结构，手机离线版可单独分发 `woodland-defense-mobile.html` |
 | `screenshots/` | 原作截图 |
 
 - [master](https://github.com/bwpenguin/html5-tower-defense/tree/master) 是默认分支。
