@@ -237,17 +237,17 @@ _TD.a.push(function (TD) {
 				return;
 			}
 
-			var muzzle = this.muzzle || [this.cx, this.cy], // 炮口的位置
-				cx = muzzle[0],
-				cy = muzzle[1];
+			// Aim using the current tick rather than the previous rendered frame.
+			var angle = Math.atan2(this.target.cy - this.cy, this.target.cx - this.cx);
+			var reach = TD.grid_size / 2;
 
 			new TD.Bullet(null, {
 				building: this,
 				damage: this.damage,
 				target: this.target,
 				speed: this.bullet_speed,
-				x: cx,
-				y: cy
+				x: this.cx + Math.cos(angle) * reach,
+				y: this.cy + Math.sin(angle) * reach
 			});
 		},
 
@@ -446,9 +446,9 @@ _TD.a.push(function (TD) {
 			sx = tx - this.cx;
 			sy = ty - this.cy;
 			c = Math.sqrt(Math.pow(sx, 2) + Math.pow(sy, 2));
-			speed = 20 * this.speed * TD.global_speed;
-			this.vx = sx * speed / c;
-			this.vy = sy * speed / c;
+			speed = c ? 20 * this.speed * TD.global_speed / c : 0;
+			this.vx = sx * speed;
+			this.vy = sy * speed;
 		},
 
 		/**

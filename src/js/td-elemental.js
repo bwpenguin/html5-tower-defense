@@ -60,16 +60,32 @@ _TD.a.push(function (TD) {
 	}
 
 	function areaAttack(tower, target, center, radius) {
+		var radiusSquared = radius * radius;
+		var primaryDamage = tower.type === "poison" ? Math.ceil(tower.damage * 0.35) : tower.damage;
+		var splashDamage = Math.round(primaryDamage * 0.65);
+		var ignoresArmor = tower.type === "fire" || tower.type === "poison";
 		tower.map.eachMonster(function (monster) {
-			if (!monster.is_valid || distanceSquared(monster, center[0], center[1]) > radius * radius) return;
-			var damage = monster === target ? tower.damage : Math.round(tower.damage * 0.65);
-			monster.beHit(tower, damage);
-			if (tower.type === "fire") {
-				monster.applyDamageEffect("burn", tower, Math.ceil(tower.damage * 0.16), 3, false);
-			} else if (tower.type === "water") {
-				monster.applyMovementEffect("wet", 2.25, 0.65);
-			} else {
-				monster.applyMovementEffect("stagger", 0.4, 0);
+			if (!monster.is_valid || distanceSquared(monster, center[0], center[1]) > radiusSquared) return;
+			if (tower.type === "earth") monster.applyArmorBreak(2.5, 30);
+			monster.beHit(tower, monster === target ? primaryDamage : splashDamage, ignoresArmor);
+
+			switch (tower.type) {
+				case "fire":
+					monster.applyDamageEffect("burn", tower, Math.ceil(tower.damage * 0.16), 3, true);
+					break;
+				case "frost":
+					monster.applyMovementEffect("freeze", 0.75, 0);
+					monster.applyMovementEffect("chill", 2.5, 0.45);
+					break;
+				case "poison":
+					monster.applyDamageEffect("poison", tower, Math.ceil(tower.damage * 0.28), 4, true);
+					break;
+				case "water":
+					monster.applyMovementEffect("wet", 2.25, 0.65);
+					break;
+				case "earth":
+					monster.applyMovementEffect("stagger", 0.4, 0);
+					break;
 			}
 		});
 	}
@@ -85,18 +101,11 @@ _TD.a.push(function (TD) {
 				arc = thunder(tower, target);
 				break;
 			case "fire":
+			case "frost":
+			case "poison":
 			case "water":
 			case "earth":
 				areaAttack(tower, target, center, radius);
-				break;
-			case "frost":
-				target.beHit(tower, tower.damage);
-				target.applyMovementEffect("freeze", 0.75, 0);
-				target.applyMovementEffect("chill", 2.5, 0.45);
-				break;
-			case "poison":
-				target.beHit(tower, Math.ceil(tower.damage * 0.35));
-				target.applyDamageEffect("poison", tower, Math.ceil(tower.damage * 0.28), 4, true);
 				break;
 			case "wind":
 				target.beHit(tower, tower.damage);

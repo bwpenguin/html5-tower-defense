@@ -79,12 +79,20 @@ _TD.a.push(function (TD) {
 		/**
 		 * 主循环函数
 		 */
-		step: function () {
-			if (this.state != 1 || !this.current_act) return;
+		step: function (ticks) {
+			if (this.state !== 1 || !this.current_act) return;
 			TD.eventManager.step();
-			this.current_act.step();
 
-			this._step2();
+			var act = this.current_act;
+			if (act.state !== 1) return;
+
+			// Run fixed simulation ticks without repeating input or drawing intermediate frames.
+			ticks = ticks || 1;
+			for (var i = 0; i < ticks && act.current_scene && act.current_scene.state === 1; i++) {
+				TD.iframe++;
+				act.step();
+				this._step2();
+			}
 		},
 		/**
 		 * 绘制函数

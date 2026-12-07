@@ -198,9 +198,7 @@ _TD.a.push(function (TD) {
 		if (building.is_weapon) {
 			var target = building.getTargetPosition();
 			angle = Math.atan2(target[1] - building.cy, target[0] - building.cx);
-			var reach = TD.grid_size / 2;
-			building.muzzle = building.type === "laser_gun" ? [building.cx, building.cy] :
-				[building.cx + Math.cos(angle) * reach, building.cy + Math.sin(angle) * reach];
+
 		}
 		var overlay = building.map.routeOverlay;
 		var removing = overlay && overlay.removals && overlay.removals.indexOf(building.grid) !== -1;

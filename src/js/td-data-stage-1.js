@@ -35,6 +35,8 @@ _TD.a.push(function (TD) {
 			var opening = map.getBarricadePlan(TD.defaultBarricadePreset);
 			if (opening.path.length) map.applyBarricadePlan(opening);
 
+			scene.skills = new TD.Skills(scene);
+
 			// make panel
 			scene.panel = new TD.Panel("panel", {
 				scene: scene,

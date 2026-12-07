@@ -50,22 +50,24 @@
 
 			<aside class="command-panel" aria-labelledby="command-title">
 				<header class="section-heading command-heading">
-					<div><h2 id="command-title">建造工事</h2><p>选择工事，再点击战场格子</p></div>
-					<span class="panel-count"><span data-stat="buildings">52</span> 座工事</span>
+					<div><h2 id="command-title">建造工事</h2><p id="command-hint">选择工事，再点击战场格子</p></div>
+					<span class="panel-count"><span data-stat="buildings">78</span> 座工事</span>
 				</header>
-				<div class="build-groups" role="group" aria-label="工事类别">
+				<div class="build-groups" role="group" aria-label="工事与技能类别">
 					<button type="button" data-build-group="standard" aria-controls="build-list" aria-pressed="true">常规工事</button>
 					<button type="button" data-build-group="elemental" aria-controls="element-list" aria-pressed="false">元素塔</button>
+					<button type="button" data-build-group="skills" aria-controls="skill-list" aria-pressed="false">大招</button>
 				</div>
 				<div id="build-list" class="build-list"></div>
 				<div id="element-list" class="build-list elemental-list" hidden></div>
+				<div id="skill-list" class="skill-list" aria-label="战斗技能" hidden></div>
 
 				<section class="route-tools" aria-labelledby="route-title">
 					<h3 id="route-title">路障阵型</h3>
 					<div class="route-controls">
 						<select id="route-layout" aria-labelledby="route-title">
 							<option value="switchback">S 形折返</option>
-							<option value="loop">旋转回形</option>
+							<option value="loop" selected>旋转回形</option>
 						</select>
 						<button type="button" data-action="preview-route" aria-pressed="false">预览</button>
 						<button type="button" data-action="deploy-route" class="primary-button">一键布阵</button>
@@ -85,6 +87,7 @@
 				<div class="game-controls">
 					<button type="button" data-action="ranges" aria-pressed="false"><span class="range-icon" aria-hidden="true"></span>射程</button>
 					<button type="button" data-action="unlimited" aria-pressed="false">无限金币</button>
+					<button type="button" data-action="speed" title="游戏速度（1×、2×、3×）" aria-label="游戏速度 1 倍，点击切换">1×</button>
 					<button type="button" data-action="pause" class="primary-button"><span class="pause-icon" aria-hidden="true"></span><span id="pause-label">暂停</span></button>
 					<button type="button" data-action="restart" hidden>重新开始</button>
 				</div>
@@ -112,6 +115,7 @@
 	<script src="js/td-cfg-monsters.js"></script>
 	<script src="js/td-render-buildings.js"></script>
 	<script src="js/td-elemental.js"></script>
+	<script src="js/td-skills.js"></script>
 	<script src="js/td-msg-zh.js"></script>
 	<script src="js/td-walk.js"></script>
 	<script>

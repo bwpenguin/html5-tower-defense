@@ -14,8 +14,8 @@ _TD.a.push(function (TD) {
 	var elementalTowers = {
 		thunder: { cost: 430, damage: 24, range: 4, interval: 1.55, radius: 2.2, color: "#decfff" },
 		fire: { cost: 300, damage: 17, range: 3.5, interval: 1.35, radius: 1.4, color: "#ffc077" },
-		frost: { cost: 220, damage: 9, range: 4.5, interval: 1.5, color: "#c6ecff" },
-		poison: { cost: 260, damage: 14, range: 5, interval: 1.25, color: "#c6e77a" },
+		frost: { cost: 220, damage: 9, range: 4.5, interval: 1.5, radius: 1.3, color: "#c6ecff" },
+		poison: { cost: 260, damage: 14, range: 5, interval: 1.25, radius: 1.6, color: "#c6e77a" },
 		wind: { cost: 270, damage: 11, range: 4.5, interval: 1.35, color: "#d9f1bb" },
 		water: { cost: 200, damage: 9, range: 3.5, interval: 1.25, radius: 1.6, color: "#75d9ed" },
 		earth: { cost: 460, damage: 32, range: 3, interval: 1.8, radius: 1.25, color: "#dfb68b" }

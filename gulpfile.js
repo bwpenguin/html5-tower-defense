@@ -31,6 +31,7 @@ gulp.task("scripts", function () {
 			, "src/js/td-cfg-monsters.js"
 			, "src/js/td-render-buildings.js"
 			, "src/js/td-elemental.js"
+			, "src/js/td-skills.js"
 			, "src/js/td-msg-" + (lang || "") + ".js"
 			, "src/js/td-walk.js"
 

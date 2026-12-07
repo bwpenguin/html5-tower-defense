@@ -34,7 +34,8 @@ _TD.a.push(function (TD) {
 		var groups = document.querySelectorAll("[data-build-group]");
 		var lists = {
 			standard: document.getElementById("build-list"),
-			elemental: document.getElementById("element-list")
+			elemental: document.getElementById("element-list"),
+			skills: document.getElementById("skill-list")
 		};
 		var ui = {
 			stats: document.querySelectorAll("[data-stat]"),
@@ -49,6 +50,10 @@ _TD.a.push(function (TD) {
 			gameOver: document.getElementById("game-over"),
 			summary: document.getElementById("game-over-summary"),
 			pauseLabel: document.getElementById("pause-label"),
+			commandTitle: document.getElementById("command-title"),
+			commandHint: document.getElementById("command-hint"),
+			skillList: lists.skills,
+			skillCards: {},
 			actions: {},
 			cards: {},
 			names: {},
@@ -88,6 +93,25 @@ _TD.a.push(function (TD) {
 			if (attributes.element) ui.descriptions[type] = option[2];
 		});
 
+		TD.skillDefinitions.forEach(function (skill) {
+			var button = document.createElement("button");
+			var state = span("skill-state", "");
+			button.type = "button";
+			button.className = "skill-card";
+			button.dataset.skill = skill.id;
+			button.style.setProperty("--skill-accent", skill.color);
+			button.title = skill.detail + " · 冷却 " + skill.cooldown + " 秒";
+			button.appendChild(span("skill-name", skill.name));
+			button.appendChild(state);
+			button.appendChild(span("skill-description", skill.detail));
+			button.onclick = function () {
+				var scene = TD.stage.current_act.current_scene;
+				if (scene.skills.cast(skill.id)) scene.panel.report("已释放" + skill.name + "。");
+			};
+			lists.skills.appendChild(button);
+			ui.skillCards[skill.id] = { button: button, state: state };
+		});
+
 		Array.prototype.forEach.call(groups, function (button) {
 			button.onclick = function () {
 				var group = this.dataset.buildGroup;
@@ -99,6 +123,8 @@ _TD.a.push(function (TD) {
 					choice.setAttribute("aria-pressed", selected);
 					lists[choice.dataset.buildGroup].hidden = !selected;
 				});
+				write(ui.commandTitle, group === "skills" ? "战斗技能" : "建造工事");
+				write(ui.commandHint, group === "skills" ? "选择大招，立即释放" : "选择工事，再点击战场格子");
 			};
 		});
 
@@ -211,6 +237,8 @@ _TD.a.push(function (TD) {
 			} else if (action === "cancel" && editable && TD.mode === "build") {
 				this.shop[map.pre_building.type].toggleSelected();
 				this.notice = null;
+			} else if (action === "speed" && editable) {
+				TD.playbackSpeed = TD.playbackSpeed % 3 + 1;
 			} else if (action === "pause" && !this.scene.is_gameover) {
 				if (active) {
 					this.scene.pause();
@@ -291,7 +319,14 @@ _TD.a.push(function (TD) {
 		ui.actions.unlimited.disabled = !editable;
 		ui.actions.unlimited.setAttribute("aria-pressed", TD.unlimitedFunds);
 		updateRouteInterface(panel, ui, editable);
+		if (!ui.skillList.hidden) updateSkillInterface(scene, ui);
 		ui.actions.ranges.setAttribute("aria-pressed", !!map.show_all_ranges);
+		var speedButton = ui.actions.speed;
+		speedButton.disabled = !editable;
+		speedButton.dataset.fast = TD.playbackSpeed > 1;
+		speedButton.setAttribute("aria-label", "游戏速度 " + TD.playbackSpeed + " 倍，点击切换");
+		write(speedButton, TD.playbackSpeed + "×");
+
 		ui.actions.pause.dataset.state = state;
 		ui.actions.pause.hidden = scene.is_gameover;
 		ui.actions.restart.hidden = active || scene.is_gameover;
@@ -328,6 +363,25 @@ _TD.a.push(function (TD) {
 			message = "敌军会绕开工事。点击已部署的塔，可查看射程并升级。";
 		}
 		write(ui.orders, message);
+	}
+
+	function updateSkillInterface(scene, ui) {
+		var skills = scene.skills;
+		var active = scene.state === 1 && !scene.is_gameover;
+		var hasTargets = active && skills.hasTargets();
+		TD.skillDefinitions.forEach(function (skill) {
+			var card = ui.skillCards[skill.id];
+			var ticks = skills.cooldowns[skill.id] || 0;
+			var ready = hasTargets && !ticks;
+			card.button.disabled = !ready;
+			card.button.dataset.ready = ready;
+			var label = "就绪";
+			if (scene.is_gameover) label = "战斗结束";
+			else if (ticks) label = Math.ceil(ticks / TD.exp_fps) + " 秒";
+			else if (!active) label = "已暂停";
+			else if (!hasTargets) label = "等待敌军";
+			write(card.state, label);
+		});
 	}
 
 	function updateRouteInterface(panel, ui, editable) {
@@ -379,6 +433,11 @@ _TD.a.push(function (TD) {
 			if (this.el && !this.el.is_valid) this.hide();
 		};
 		tip.render = function () {
+			if (!this.el || !this.el.is_valid) return;
+			if (this.el.is_monster) {
+				var info = this.el.getInfo();
+				if (info !== this.text) this.msg(info, this.el);
+			}
 			var ctx = TD.ctx;
 			var w = this.width;
 			var h = 25 * scale;

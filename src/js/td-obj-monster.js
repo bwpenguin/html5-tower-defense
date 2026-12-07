@@ -81,7 +81,7 @@ _TD.a.push(function (TD) {
 		 */
 		beHit: function (building, damage, ignoresShield) {
 			if (!this.is_valid) return;
-			if (!ignoresShield) damage = Math.max(damage - this.shield, Math.ceil(damage * 0.1));
+			if (!ignoresShield) damage = Math.max(damage - this.getArmor(), Math.ceil(damage * 0.1));
 
 			this.life -= damage;
 			TD.score += Math.floor(Math.sqrt(damage));
@@ -89,10 +89,6 @@ _TD.a.push(function (TD) {
 				this.beKilled(building);
 			}
 
-			var balloontip = this.scene.panel.balloontip;
-			if (balloontip.el == this) {
-				balloontip.text = TD._t("monster_info", [this.life, this.shield, this.speed, this.damage]);
-			}
 
 		},
 
@@ -118,12 +114,32 @@ _TD.a.push(function (TD) {
 				scene: this.grid.scene
 			});
 		},
-		applyMovementEffect: function (name, seconds, factor) {
-			if (!this.is_valid || (factor === 0 && this.stunRecovery)) return;
+		getArmor: function () {
+			var fracture = this.effects.fracture;
+			return fracture ? Math.floor(this.shield * (100 - fracture.reduction) / 100) : this.shield;
+		},
+
+		getInfo: function () {
+			var armor = this.effects.fracture ? this.getArmor() + "/" + this.shield : this.shield;
+			return TD._t("monster_info", [this.life, armor, this.speed, this.damage]);
+		},
+
+		applyArmorBreak: function (seconds, reduction) {
+			if (!this.is_valid) return;
+			var ticks = Math.round(seconds * TD.exp_fps);
+			var current = this.effects.fracture;
+			this.effects.fracture = {
+				ticks: Math.max(ticks, current ? current.ticks : 0),
+				reduction: Math.max(reduction, current ? current.reduction : 0)
+			};
+		},
+
+		applyMovementEffect: function (name, seconds, factor, overridesRecovery) {
+			if (!this.is_valid || (factor === 0 && this.stunRecovery && !overridesRecovery)) return;
 			var ticks = Math.round(seconds * TD.exp_fps);
 			var current = this.effects[name];
 			this.effects[name] = { ticks: Math.max(ticks, current ? current.ticks : 0), factor: factor };
-			if (factor === 0) this.stunRecovery = ticks + Math.round(TD.exp_fps * 0.65);
+			if (factor === 0) this.stunRecovery = Math.max(this.stunRecovery, ticks + Math.round(TD.exp_fps * 0.65));
 		},
 
 		applyDamageEffect: function (name, source, damage, seconds, ignoresShield) {
@@ -158,7 +174,7 @@ _TD.a.push(function (TD) {
 						effect.untilHit = TD.exp_fps_half;
 						if (!this.is_valid) return 0;
 					}
-				} else {
+				} else if (typeof effect.factor === "number") {
 					factor = Math.min(factor, effect.factor);
 				}
 				if (--effect.ticks === 0) delete this.effects[name];
@@ -166,8 +182,8 @@ _TD.a.push(function (TD) {
 			return factor;
 		},
 
-		pushBack: function (cells) {
-			if (!this.is_valid || !this.grid || this.pushRecovery) return;
+		pushBack: function (cells, overridesRecovery) {
+			if (!this.is_valid || !this.grid || (this.pushRecovery && !overridesRecovery)) return;
 
 			// Retreat along the current leg, then along the previous passable leg if needed.
 			var distance = cells * TD.grid_size;
@@ -181,7 +197,7 @@ _TD.a.push(function (TD) {
 				this.cy = grid.cy;
 				var previous = this.previous_grid;
 				if (progress < distance && previous && this.map.checkPassable(previous.mx, previous.my)) {
-					var fraction = (distance - progress) / TD.grid_size;
+					var fraction = Math.min(1, (distance - progress) / TD.grid_size);
 					this.cx += (previous.cx - grid.cx) * fraction;
 					this.cy += (previous.cy - grid.cy) * fraction;
 					this.grid = previous;
@@ -347,8 +363,7 @@ _TD.a.push(function (TD) {
 				balloontip.hide();
 				balloontip.el = null;
 			} else {
-				msg = TD._t("monster_info",
-					[this.life, this.shield, this.speed, this.damage]);
+				msg = this.getInfo();
 				balloontip.msg(msg, this);
 			}
 		},

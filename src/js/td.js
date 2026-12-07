@@ -17,6 +17,7 @@ var _TD = {
 			is_debug: !!is_debug,
 			is_paused: true,
 			unlimitedFunds: false,
+			playbackSpeed: 1,
 			width: 16, // 横向多少个格子
 			height: 16, // 纵向多少个格子
 			show_monster_life: true, // 是否显示怪物的生命值
@@ -46,7 +47,8 @@ var _TD = {
 				if (!this.canvas.getContext) return; // 不支持 canvas
 				this.ctx = this.canvas.getContext("2d");
 				this.monster_type_count = TD.getDefaultMonsterAttributes(); // 一共有多少种怪物
-				this.iframe = 0; // 当前播放到第几帧了
+				this.iframe = 0; // 已推进的模拟帧数
+				this.renderFrame = 0;
 				this.last_iframe_time = (new Date()).getTime();
 				this.fps = 0;
 
@@ -148,8 +150,8 @@ var _TD = {
 
 				if (this.is_paused) return;
 
-				this.iframe++; // 当前总第多少帧
-				if (this.iframe % 50 == 0) {
+				this.renderFrame++;
+				if (this.renderFrame % 50 == 0) {
 					// 计算 fps
 					var t = (new Date()).getTime(),
 						step_time = this.step_time;
@@ -166,9 +168,9 @@ var _TD = {
 //						TD.log("FPS: " + this.fps + ", Step Time: " + step_time);
 					this.step_time = step_time;
 				}
-				if (this.iframe % 2400 == 0) TD.gc(); // 每隔一段时间自动回收垃圾
+				if (this.renderFrame % 2400 == 0) TD.gc(); // 每隔一段时间自动回收垃圾
 
-				this.stage.step();
+				this.stage.step(this.playbackSpeed);
 				this.stage.render();
 
 				var _this = this;

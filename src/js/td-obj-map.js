@@ -21,7 +21,7 @@ _TD.a.push(function (TD) {
 		return top.concat(bottom);
 	}
 
-	TD.defaultBarricadePreset = "switchback";
+	TD.defaultBarricadePreset = "loop";
 	var barricadeRows = {
 		switchback: symmetricRows([
 			"................",
