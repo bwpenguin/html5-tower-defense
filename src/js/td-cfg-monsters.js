@@ -19,7 +19,7 @@ _TD.a.push(function (TD) {
 	var effectMarks = {
 		burn: "#ffb16b", poison: "#cae981", wet: "#77dced",
 		freeze: "#c6edff", chill: "#a3d7ff", stagger: "#ebc290",
-		deepFreeze: "#e2f8ff", fracture: "#f2ae75"
+		deepFreeze: "#e2f8ff", fracture: "#f2ae75", root: "#a6d286", kindling: "#e4bc78"
 	};
 
 	function defaultMonsterRender() {

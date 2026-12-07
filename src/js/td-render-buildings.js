@@ -163,6 +163,16 @@ _TD.a.push(function (TD) {
 				ctx.fill();
 				ellipse(ctx, -2.4, 1.7, 1.1, 2, "#def8ff");
 				break;
+			case "wood":
+				ctx.beginPath();
+				ctx.moveTo(0, 7);
+				ctx.quadraticCurveTo(1, 0, 5, -6);
+				ctx.moveTo(0, 4);
+				ctx.quadraticCurveTo(-3, 2, -6, -2);
+				ctx.stroke();
+				silhouette(ctx, [[1,1],[1,-4],[4,-7],[8,-8],[7,-3],[5,0]], color);
+				silhouette(ctx, [[-1,4],[-5,4],[-8,1],[-9,-3],[-5,-2],[-2,0]], color);
+				break;
 			case "earth":
 				silhouette(ctx, [[-8,6],[-4,-1],[-1,1],[2,-7],[6,-3],[8,6]], color);
 				silhouette(ctx, [[2,-7],[6,-3],[8,6],[3,4]], "#a37050");

@@ -18,7 +18,8 @@ _TD.a.push(function (TD) {
 		poison: { cost: 260, damage: 14, range: 5, interval: 1.25, radius: 1.6, color: "#c6e77a" },
 		wind: { cost: 270, damage: 11, range: 4.5, interval: 1.35, color: "#d9f1bb" },
 		water: { cost: 200, damage: 9, range: 3.5, interval: 1.25, radius: 1.6, color: "#75d9ed" },
-		earth: { cost: 460, damage: 32, range: 3, interval: 1.8, radius: 1.25, color: "#dfb68b" }
+		earth: { cost: 460, damage: 32, range: 3, interval: 1.8, radius: 1.25, color: "#dfb68b" },
+		wood: { cost: 250, damage: 6, range: 4, interval: 2.05, radius: 1.4, color: "#b2d68a" }
 	};
 	TD.elementalTypes = Object.keys(elementalTowers);
 

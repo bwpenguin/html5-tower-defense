@@ -67,7 +67,7 @@ _TD.a.push(function (TD) {
 		tower.map.eachMonster(function (monster) {
 			if (!monster.is_valid || distanceSquared(monster, center[0], center[1]) > radiusSquared) return;
 			if (tower.type === "earth") monster.applyArmorBreak(2.5, 30);
-			monster.beHit(tower, monster === target ? primaryDamage : splashDamage, ignoresArmor);
+			monster.beHit(tower, monster === target ? primaryDamage : splashDamage, ignoresArmor, tower.type);
 
 			switch (tower.type) {
 				case "fire":
@@ -85,6 +85,10 @@ _TD.a.push(function (TD) {
 					break;
 				case "earth":
 					monster.applyMovementEffect("stagger", 0.4, 0);
+					break;
+				case "wood":
+					monster.applyMovementEffect("root", 0.6, 0);
+					monster.applyFireVulnerability(2.5);
 					break;
 			}
 		});
@@ -105,6 +109,7 @@ _TD.a.push(function (TD) {
 			case "poison":
 			case "water":
 			case "earth":
+			case "wood":
 				areaAttack(tower, target, center, radius);
 				break;
 			case "wind":

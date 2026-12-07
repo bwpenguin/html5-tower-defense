@@ -79,8 +79,9 @@ _TD.a.push(function (TD) {
 		 * @param building {Element} 对应的建筑（武器）
 		 * @param damage {Number} 本次攻击的原始伤害值
 		 */
-		beHit: function (building, damage, ignoresShield) {
+		beHit: function (building, damage, ignoresShield, damageType) {
 			if (!this.is_valid) return;
+			if (damageType === "fire" && this.effects.kindling) damage = Math.round(damage * 1.25);
 			if (!ignoresShield) damage = Math.max(damage - this.getArmor(), Math.ceil(damage * 0.1));
 
 			this.life -= damage;
@@ -134,6 +135,13 @@ _TD.a.push(function (TD) {
 			};
 		},
 
+		applyFireVulnerability: function (seconds) {
+			if (!this.is_valid) return;
+			var current = this.effects.kindling;
+			var ticks = Math.round(seconds * TD.exp_fps);
+			this.effects.kindling = { ticks: Math.max(ticks, current ? current.ticks : 0) };
+		},
+
 		applyMovementEffect: function (name, seconds, factor, overridesRecovery) {
 			if (!this.is_valid || (factor === 0 && this.stunRecovery && !overridesRecovery)) return;
 			var ticks = Math.round(seconds * TD.exp_fps);
@@ -170,7 +178,7 @@ _TD.a.push(function (TD) {
 				var effect = this.effects[name];
 				if (effect.source) {
 					if (--effect.untilHit === 0) {
-						this.beHit(effect.source, effect.damage, effect.ignoresShield);
+						this.beHit(effect.source, effect.damage, effect.ignoresShield, name === "burn" ? "fire" : undefined);
 						effect.untilHit = TD.exp_fps_half;
 						if (!this.is_valid) return 0;
 					}

@@ -100,7 +100,7 @@ _TD.a.push(function (TD) {
 					if (!monster.is_valid || hit.has(monster)) return;
 					if (Math.min(distanceToSegment(monster, from, corner), distanceToSegment(monster, corner, to)) > reach) return;
 					hit.add(monster);
-					monster.beHit(source, attack, true);
+					monster.beHit(source, attack, true, "fire");
 					monster.pushBack(1.4, true);
 				});
 				return true;
@@ -190,7 +190,7 @@ _TD.a.push(function (TD) {
 				} else if (phase === fall) {
 					var live = enemies(map);
 					points = rainPoints(map, Math.floor(tick / span), live);
-					live.forEach(function (monster) { monster.beHit(source, attack, true); });
+					live.forEach(function (monster) { monster.beHit(source, attack, true, "fire"); });
 				}
 				return true;
 			},
