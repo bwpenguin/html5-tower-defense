@@ -225,7 +225,9 @@ _TD.a.push(function (TD) {
 			var map = this.map;
 			var active = this.scene.state === 1;
 			var editable = this.scene.canBuild();
-			if (action === "ranges") {
+			if (action === "progress") {
+				TD.Progress.open();
+			} else if (action === "ranges") {
 				map.show_all_ranges = !map.show_all_ranges;
 			} else if (action === "unlimited" && editable) {
 				TD.unlimitedFunds = !TD.unlimitedFunds;

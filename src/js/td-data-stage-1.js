@@ -58,7 +58,7 @@ _TD.a.push(function (TD) {
 				return;
 			}
 
-			if (this.map.monsters.length == 0) {
+			if (!this.map.monsters.length && !this.map._wait_add_monsters && !this.map._wait_add_monsters_arr.length) {
 				if (wave > 0 && this.wait_new_wave == this.config.wait_new_wave - 1) {
 					// 一波怪物刚刚走完
 					// 奖励生命值
@@ -73,7 +73,7 @@ _TD.a.push(function (TD) {
 						wave_reward = 100 - TD.life;
 					}
 					if (wave_reward > 0) {
-						TD.recover(wave_reward);
+						TD.life_recover = wave_reward;
 					}
 				}
 
@@ -89,6 +89,7 @@ _TD.a.push(function (TD) {
 					map: this.map,
 					wave: wave
 				});
+				this.waveCheckpoint = TD.Progress.capture(this, this.map._wait_add_monsters_arr);
 			}
 		};
 

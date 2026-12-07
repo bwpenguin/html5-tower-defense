@@ -28,7 +28,10 @@
 			<section class="battlefield" aria-labelledby="battle-title">
 				<header class="section-heading">
 					<div><h2 id="battle-title">战场</h2><p>无尽防守 · 16 × 16</p></div>
-					<p class="battle-state" id="battle-state">待部署</p>
+					<div class="battle-actions">
+						<button type="button" data-action="progress" aria-haspopup="dialog">存档</button>
+						<p class="battle-state" id="battle-state">待部署</p>
+					</div>
 				</header>
 				<div class="map-frame">
 					<div id="td-board">
@@ -99,6 +102,25 @@
 			<div><a href="https://oldj.net/article/html5-tower-defense/" rel="noopener" target="_blank">游戏说明</a><a href="https://github.com/oldj/html5-tower-defense" rel="noopener" target="_blank">原作源码</a></div>
 		</footer>
 	</main>
+
+	<dialog id="progress-dialog" class="progress-dialog" aria-labelledby="progress-title">
+		<form method="dialog" class="progress-heading">
+			<h2 id="progress-title">进度存档</h2>
+			<button type="submit">关闭</button>
+		</form>
+		<p>备战和波间保存当前布阵。战斗中保存本波开打前的状态，读档后重打该波。</p>
+		<p id="progress-status" role="status"></p>
+		<div class="progress-actions">
+			<button type="button" data-progress="save" class="primary-button">保存进度</button>
+			<button type="button" data-progress="load">读取存档</button>
+		</div>
+		<label for="progress-code">跨设备备份码</label>
+		<textarea id="progress-code" rows="3" spellcheck="false"></textarea>
+		<div class="progress-actions">
+			<button type="button" data-progress="export">生成备份码</button>
+			<button type="button" data-progress="import">读取备份码</button>
+		</div>
+	</dialog>
 
 	<script src="td-pkg-zh-min.js"></script>
 	<script>

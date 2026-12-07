@@ -58,7 +58,7 @@ var _TD = {
 			/**
 			 * 开始游戏，或重新开始游戏
 			 */
-			start: function () {
+			start: function (saved) {
 				clearTimeout(this._st);
 				TD.log("Start!");
 				var _this = this;
@@ -68,6 +68,7 @@ var _TD = {
 				this.mode = "normal"; // mode 分为 normail（普通模式）及 build（建造模式）两种
 				this.eventManager.clear(); // 清除事件管理器中监听的事件
 				this.lang.mix(this, this.defaultSettings());
+				this.life_recover = 0;
 				this.stage = new TD.Stage("stage-main", TD.getDefaultStageData("stage_main"));
 
 				this.canvas.setAttribute("width", this.stage.width);
@@ -87,6 +88,7 @@ var _TD = {
 
 				this.is_paused = false;
 				this.stage.start();
+				if (saved) TD.Progress.restore(this.stage, saved);
 				this.step();
 
 				return this;
